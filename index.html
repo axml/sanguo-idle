@@ -8,72 +8,82 @@
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none}
 body{margin:0;background:#2b1d14;color:#fff3d6;font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;height:100vh;display:flex;flex-direction:column;overflow:hidden}
-#top{display:flex;justify-content:space-between;padding:6px 10px;background:#4a2c17;font-size:15px;font-weight:bold}
-#scene{position:relative;height:38vh;min-height:230px;overflow:hidden;transition:background .5s;touch-action:manipulation}
+#top{display:flex;justify-content:space-between;align-items:center;padding:6px 10px;background:#4a2c17;font-size:15px;font-weight:bold}
+#top .ic{font-size:18px;padding:0 4px}
+#scene{position:relative;height:38vh;min-height:250px;overflow:hidden;transition:background .5s;touch-action:manipulation}
 #stageName{position:absolute;top:6px;left:0;right:0;text-align:center;font-size:16px;text-shadow:0 2px 3px #000}
 #timer{position:absolute;top:28px;left:0;right:0;text-align:center;color:#ff6b6b;font-weight:bold}
-#heroes{position:absolute;left:8px;bottom:14px;display:flex;flex-direction:column-reverse;gap:8px;top:56px;justify-content:flex-start}
-.unit{width:52px;height:52px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:bold;border:3px solid #fff3d6;box-shadow:0 3px 6px #0008;transition:transform .12s}
+#bondBar{position:absolute;top:48px;left:0;right:0;text-align:center;font-size:12px;color:#ffe08a;text-shadow:0 1px 2px #000;min-height:14px}
+#heroes{position:absolute;left:8px;top:68px;display:flex;flex-direction:column;gap:6px}
+.unit{width:48px;height:48px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:21px;font-weight:bold;border:3px solid #fff3d6;box-shadow:0 3px 6px #0008;transition:transform .12s;flex:none}
+.unit.awake{border-color:#ffd23f;box-shadow:0 0 12px 3px #ffd23f}
 .unit.hit{transform:translateX(40px) scale(1.15)}
 .slot{display:flex;align-items:center;gap:6px;font-size:12px}
-#enemyBox{position:absolute;right:20px;top:60px;text-align:center}
+#enemyBox{position:absolute;right:20px;top:70px;text-align:center}
 #enemy{width:100px;height:100px;font-size:44px;border-radius:50%;background:#7a1f1f;border:4px solid #ffd27a;display:flex;align-items:center;justify-content:center;margin:0 auto;box-shadow:0 4px 10px #000a;transition:transform .08s}
 #enemy.hurt{transform:scale(.88)}
 #enemy.boss{width:130px;height:130px;font-size:58px;background:#4a0f5a}
 #ename{font-size:14px;margin-top:4px;text-shadow:0 1px 2px #000}
 .bar{height:12px;background:#0007;border-radius:6px;overflow:hidden;width:130px;margin:4px auto;border:1px solid #fff5}
 #ehp{height:100%;background:linear-gradient(#ff5c5c,#c01c1c);width:100%}
-.fl{position:absolute;font-weight:bold;pointer-events:none;animation:up .9s forwards;text-shadow:0 2px 2px #000;font-size:20px}
+.fl{position:absolute;font-weight:bold;pointer-events:none;animation:up .9s forwards;text-shadow:0 2px 2px #000;font-size:20px;white-space:nowrap}
+.fl.ult{font-size:28px}
 @keyframes up{to{transform:translateY(-60px);opacity:0}}
 #hint{position:absolute;bottom:4px;width:100%;text-align:center;font-size:12px;opacity:.8}
 #bossBtn{position:absolute;right:8px;bottom:22px;background:#c0392b;border:2px solid #ffd27a;color:#fff;font-size:15px;font-weight:bold;padding:8px 12px;border-radius:10px;display:none}
 #tabs{display:flex;background:#4a2c17}
-#tabs div{flex:1;text-align:center;padding:10px;font-weight:bold;font-size:16px}
+#tabs div{flex:1;text-align:center;padding:10px 0;font-weight:bold;font-size:15px}
 #tabs .on{background:#8b5a2b;color:#ffe08a}
 #panel{flex:1;overflow-y:auto;padding:8px;-webkit-overflow-scrolling:touch}
 .card{background:#3d271a;border:2px solid #6b4a2f;border-radius:12px;padding:8px;margin-bottom:8px;display:flex;gap:8px;align-items:center}
 .card.locked{opacity:.65}
+.card.on{border-color:#ffd23f;box-shadow:0 0 8px #ffd23f88}
 .info{flex:1;font-size:13px;line-height:1.35}
 .info b{font-size:16px}
 .small{font-size:12px;opacity:.8}
+.tag{display:inline-block;background:#ffd23f;color:#3a2200;border-radius:6px;padding:0 5px;font-size:11px;font-weight:bold}
 button{font-family:inherit}
 .btn{background:#d9a21b;color:#3a2200;border:none;border-radius:10px;padding:9px 10px;font-weight:bold;font-size:14px;min-width:84px}
 .btn.off{background:#6b5a3a;color:#aaa}
 .btn.alt{background:#4c8a4c;color:#fff;margin-top:5px}
 .btn.alt2{background:#2f6f9f;color:#fff;margin-top:5px}
+.btn.red{background:#c0392b;color:#fff}
 .col{display:flex;flex-direction:column}
 #modal{position:fixed;inset:0;background:#000b;display:none;align-items:center;justify-content:center;z-index:9;padding:20px}
-#mbox{background:#3d271a;border:3px solid #ffd27a;border-radius:14px;padding:14px;max-width:420px;width:100%;max-height:80vh;overflow:auto;font-size:15px;line-height:1.5}
+#mbox{background:#3d271a;border:3px solid #ffd27a;border-radius:14px;padding:14px;max-width:420px;width:100%;max-height:85vh;overflow:auto;font-size:15px;line-height:1.5}
 #mbox h3{margin:0 0 8px;color:#ffe08a}
-#toast{position:fixed;top:40px;left:50%;transform:translateX(-50%);background:#000c;padding:8px 14px;border-radius:20px;display:none;z-index:10;font-weight:bold;border:1px solid #ffd27a}
+.mv{display:flex;gap:8px;margin:10px 0}
+.mv .btn{flex:1;font-size:18px;padding:14px 4px}
+.hearts{font-size:18px;letter-spacing:2px}
+#toast{position:fixed;top:40px;left:50%;transform:translateX(-50%);background:#000c;padding:8px 14px;border-radius:20px;display:none;z-index:10;font-weight:bold;border:1px solid #ffd27a;max-width:90%;text-align:center}
 </style>
 </head>
 <body>
-<div id="top"><span>💰 <span id="gold">0</span></span><span>⚒️ <span id="iron">0</span></span><span>⚔️ <span id="dps">0</span>/秒</span></div>
+<div id="top"><span>💰 <span id="gold">0</span></span><span>⚒️ <span id="iron">0</span></span><span>⚔️ <span id="dps">0</span>/秒</span><span><span class="ic" id="musBtn">🎵</span><span class="ic" id="sfxBtn">🔊</span></span></div>
 <div id="scene">
-  <div id="stageName"></div><div id="timer"></div>
+  <div id="stageName"></div><div id="timer"></div><div id="bondBar"></div>
   <div id="heroes"></div>
   <div id="enemyBox"><div id="enemy"></div><div class="bar"><div id="ehp"></div></div><div id="ename"></div></div>
   <button id="bossBtn">挑战首领！</button>
   <div id="hint">👆 点击战场擂战鼓，造成额外伤害</div>
 </div>
-<div id="tabs"><div id="t0" class="on">武将</div><div id="t1">兵器</div><div id="t2">说明</div></div>
+<div id="tabs"><div id="t0" class="on">武将</div><div id="t1">兵器</div><div id="t2">单挑</div><div id="t3">羁绊</div><div id="t4">说明</div></div>
 <div id="panel"></div>
 <div id="modal"><div id="mbox"></div></div>
 <div id="toast"></div>
 
 <script>
 const HEROES=[
-{id:'liubei',n:'刘备',f:'蜀',c:'#2e9e4f',p:0,a:5,s:'字玄德，汉室宗亲。与关羽、张飞桃园结义，以仁德著称，后来建立蜀汉。'},
-{id:'guanyu',n:'关羽',f:'蜀',c:'#2e9e4f',p:120,a:14,s:'字云长，红脸长髯，使青龙偃月刀，人称“武圣”。温酒斩华雄、过五关斩六将都是他的名场面。'},
-{id:'zhangfei',n:'张飞',f:'蜀',c:'#2e9e4f',p:600,a:35,s:'字翼德，嗓门洪亮，长坂坡一声怒吼，吓退曹军追兵。使一杆丈八蛇矛。'},
-{id:'zhaoyun',n:'赵云',f:'蜀',c:'#2e9e4f',p:3000,a:90,s:'字子龙，长坂坡七进七出，怀抱幼主阿斗杀出重围，浑身是胆。'},
-{id:'zhuge',n:'诸葛亮',f:'蜀',c:'#2e9e4f',p:15000,a:230,s:'字孔明，号卧龙。草船借箭、空城计、借东风，都是他的智慧。手持羽扇，运筹帷幄。'},
-{id:'machao',n:'马超',f:'蜀',c:'#2e9e4f',p:70000,a:580,s:'字孟起，西凉骑兵统领，人称“锦马超”，白袍银枪，冲锋如风。'},
-{id:'huangzhong',n:'黄忠',f:'蜀',c:'#2e9e4f',p:300000,a:1500,s:'字汉升，老将不服老，百步穿杨，定军山一箭斩了夏侯渊。'},
-{id:'zhouyu',n:'周瑜',f:'吴',c:'#2a6fb5',p:1.4e6,a:3800,s:'字公瑾，东吴大都督，赤壁之战用火攻大破曹军，精通音律。'},
-{id:'caocao',n:'曹操',f:'魏',c:'#6a5acd',p:7e6,a:9800,s:'字孟德，乱世枭雄，擅长用兵，也是大诗人，写下“老骥伏枥，志在千里”。'},
-{id:'lvbu',n:'吕布',f:'群',c:'#b5472a',p:4e7,a:26000,s:'字奉先，“人中吕布，马中赤兔”。三英战吕布，要三位英雄才能抵挡他。'}
+{id:'liubei',n:'刘备',f:'蜀',c:'#2e9e4f',p:0,a:5,sk:'仁德天下',ti:'仁君',s:'字玄德，汉室宗亲。与关羽、张飞桃园结义，以仁德著称，后来建立蜀汉。'},
+{id:'guanyu',n:'关羽',f:'蜀',c:'#2e9e4f',p:120,a:14,sk:'青龙斩',ti:'武圣',s:'字云长，红脸长髯，使青龙偃月刀，人称“武圣”。温酒斩华雄、过五关斩六将都是他的名场面。'},
+{id:'zhangfei',n:'张飞',f:'蜀',c:'#2e9e4f',p:600,a:35,sk:'怒吼震天',ti:'万人敌',s:'字翼德，嗓门洪亮，长坂坡一声怒吼，吓退曹军追兵。使一杆丈八蛇矛。'},
+{id:'zhaoyun',n:'赵云',f:'蜀',c:'#2e9e4f',p:3000,a:90,sk:'七进七出',ti:'常胜将军',s:'字子龙，长坂坡七进七出，怀抱幼主阿斗杀出重围，浑身是胆。'},
+{id:'zhuge',n:'诸葛亮',f:'蜀',c:'#2e9e4f',p:15000,a:230,sk:'借东风',ti:'卧龙',s:'字孔明，号卧龙。草船借箭、空城计、借东风，都是他的智慧。手持羽扇，运筹帷幄。'},
+{id:'machao',n:'马超',f:'蜀',c:'#2e9e4f',p:70000,a:580,sk:'西凉铁骑',ti:'锦马超',s:'字孟起，西凉骑兵统领，人称“锦马超”，白袍银枪，冲锋如风。'},
+{id:'huangzhong',n:'黄忠',f:'蜀',c:'#2e9e4f',p:300000,a:1500,sk:'百步穿杨',ti:'神射老将',s:'字汉升，老将不服老，百步穿杨，定军山一箭斩了夏侯渊。'},
+{id:'zhouyu',n:'周瑜',f:'吴',c:'#2a6fb5',p:1.4e6,a:3800,sk:'火烧赤壁',ti:'美周郎',s:'字公瑾，东吴大都督，赤壁之战用火攻大破曹军，精通音律。'},
+{id:'caocao',n:'曹操',f:'魏',c:'#6a5acd',p:7e6,a:9800,sk:'魏武挥鞭',ti:'魏武帝',s:'字孟德，乱世枭雄，擅长用兵，也是大诗人，写下“老骥伏枥，志在千里”。'},
+{id:'lvbu',n:'吕布',f:'群',c:'#b5472a',p:4e7,a:26000,sk:'无双乱舞',ti:'飞将',s:'字奉先，“人中吕布，马中赤兔”。三英战吕布，要三位英雄才能抵挡他。'}
 ];
 const WEAPONS=[
 {id:'qinglong',n:'青龙偃月刀',fit:'guanyu',s:'关羽的兵器，相传重八十二斤，刀身刻有青龙，威风凛凛。'},
@@ -85,19 +95,48 @@ const WEAPONS=[
 {id:'yitian',n:'倚天剑',fit:'caocao',s:'曹操的佩剑，传说锋利无比，能斩断一切。'},
 {id:'fangtian',n:'方天画戟',fit:'lvbu',s:'吕布的兵器，戟头两侧有月牙刃，是最华丽的重兵器。'}
 ];
+// 单挑：fav=敌人最爱用的招式(0猛攻 1格挡 2奇袭)
+const DUELS=[
+{id:'d1',h:'guanyu',t:'温酒斩华雄',o:'华雄',oe:'👹',req:5,hp:5,fav:0,tell:'华雄力大无穷，最爱猛攻！',s:'十八路诸侯讨伐董卓，华雄连斩数员大将。关羽主动请战，曹操斟了一杯热酒，关羽说：“酒先放着，我去去就回！”'},
+{id:'d2',h:'zhangfei',t:'葭萌关夜战',o:'马超',oe:'🐴',req:5,hp:5,fav:2,tell:'马超骑术精湛，喜欢奇袭绕后！',s:'张飞与马超在葭萌关大战，从白天打到晚上，点起火把继续再战，打了三百回合不分胜负。'},
+{id:'d3',h:'zhaoyun',t:'磐河战文丑',o:'文丑',oe:'🏹',req:10,hp:6,fav:1,tell:'文丑沉稳老练，常常先防守再反击。',s:'赵云初出茅庐，在磐河之战中单枪匹马迎战袁绍大将文丑，枪法凌厉，打得文丑落荒而逃。'},
+{id:'d4',h:'zhuge',t:'舌战王朗',o:'王朗',oe:'🧓',req:12,hp:6,fav:1,tell:'王朗是老学究，爱“防守”，不断讲大道理。',s:'诸葛亮北伐时，在阵前与魏国老臣王朗对话，三言两语驳得他气急攻心，从马上摔下来。'},
+{id:'d5',h:'machao',t:'裸衣斗马超',o:'许褚',oe:'💪',req:14,hp:7,fav:0,tell:'许褚绰号“虎痴”，勇猛，最爱猛攻！',s:'潼关之战，马超与许褚大战百余回合不分胜负。许褚脱掉战甲，赤膊上阵，继续再战。'},
+{id:'d6',h:'huangzhong',t:'定军山斩夏侯渊',o:'夏侯渊',oe:'🏇',req:16,hp:7,fav:2,tell:'夏侯渊行军如飞，爱奇袭！',s:'老将黄忠在法正的指挥下，从山上居高临下冲杀，一刀砍死曹军大将夏侯渊，震惊天下。'},
+{id:'d7',h:'zhouyu',t:'群英会斗蒋干',o:'蒋干',oe:'🤓',req:18,hp:7,fav:2,tell:'蒋干总想耍小聪明偷偷行动，爱奇袭！',s:'曹操派蒋干来劝降周瑜，周瑜假装大醉，让蒋干偷到一封假信。蒋干中计，曹操竟杀了自己的水军都督。'},
+{id:'d8',h:'caocao',t:'宛城战张绣',o:'张绣',oe:'🗡️',req:20,hp:8,fav:1,tell:'张绣小心谨慎，爱防守，等待时机。',s:'曹操征讨张绣，一夜之间遭遇偷袭，险些丧命。他整顿兵马，带着大军再次出征，终于降服张绣。'},
+{id:'d9',h:'lvbu',t:'辕门射戟',o:'纪灵',oe:'🏹',req:22,hp:8,fav:0,tell:'纪灵是袁术的大将，勇猛，最爱猛攻！',s:'吕布在辕门立一支画戟，说“我若一箭射中戟的小枝，你们就罢兵”。一箭射出，正中戟枝，两军都惊呆了。'},
+{id:'d10',h:'liubei',t:'三英战吕布',o:'吕布',oe:'🔥',req:8,hp:9,fav:0,need:['liubei','guanyu','zhangfei'],tell:'吕布天下无敌，攻势猛烈。可谁说一个人不能挑战，有两位兄弟在！',s:'虎牢关前，吕布无人能敌。刘备、关羽、张飞三兄弟联手，把吕布围在中间大战。刘备双剑，关张齐上，最后逼退吕布。需要刘备、关羽、张飞都已招募。'}
+];
+const BONDS=[
+{id:'taoyuan',n:'桃园结义',m:['liubei','guanyu','zhangfei'],need:3,pct:.6,s:'刘备、关羽、张飞在桃园结为兄弟，誓同生死。三人同时出战，攻击大幅提升！'},
+{id:'yushui',n:'如鱼得水',m:['liubei','zhuge'],need:2,pct:.4,s:'刘备三顾茅庐请出诸葛亮，说：“我有孔明，如鱼得水。”'},
+{id:'huzhu',n:'忠心护主',m:['liubei','zhaoyun'],need:2,pct:.3,s:'赵云在长坂坡救出刘备的儿子阿斗，一生忠心耿耿。'},
+{id:'chibi',n:'赤壁联手',m:['zhouyu','zhuge'],need:2,pct:.4,s:'诸葛亮和周瑜联手，用火攻大败曹操。'},
+{id:'jiameng',n:'惺惺相惜',m:['machao','zhangfei'],need:2,pct:.3,s:'张飞和马超在葭萌关大战，后来成为同朝的兄弟。'},
+{id:'wuhu',n:'五虎之威',m:['guanyu','zhangfei','zhaoyun','machao','huangzhong'],need:2,pct:.25,s:'关羽、张飞、赵云、马超、黄忠是蜀汉最强的五位大将。任意两位同时出战就有加成。'},
+{id:'luanshi',n:'乱世群雄',m:['caocao','lvbu'],need:2,pct:.3,s:'曹操和吕布都是乱世中最强的人物，他们互相交手过，对彼此知根知底。'}
+];
 const AREAS=['黄巾之乱','虎牢关','官渡之战','赤壁之战','夷陵之战','五丈原','天下一统'];
 const BOSSES=['张角','华雄','颜良文丑','曹操水军','陆逊','司马懿','神秘将军'];
 const MOBS=['黄巾兵','董卓军','袁绍军','曹军','吴军','魏军','乱军'];
 const BG=['#7c6b2a,#3d3414','#5a4a4a,#241818','#3a5a3a,#162816','#8a2f1c,#2a0e08','#2a4a6a,#0e1a2a','#4a3a6a,#1a1228','#6a5a2a,#2a2210'];
+const MV=['猛攻','格挡','奇袭'],MI=['⚔️','🛡️','💨'];
 const $=id=>document.getElementById(id);
 let S;
-function def(){return{gold:0,iron:0,stage:1,kills:0,hold:false,heroes:{liubei:1},team:['liubei'],weapons:{},equip:{},t:Date.now(),play:0}}
-function load(){try{S=JSON.parse(localStorage.getItem('sg_v1'))||def()}catch(e){S=def()}}
+function def(){return{gold:0,iron:0,stage:1,kills:0,hold:false,heroes:{liubei:1},team:['liubei'],weapons:{},equip:{},awake:{},t:Date.now(),play:0}}
+function load(){try{S=Object.assign(def(),JSON.parse(localStorage.getItem('sg_v1'))||{})}catch(e){S=def()}}
 function save(){S.t=Date.now();localStorage.setItem('sg_v1',JSON.stringify(S))}
 function fmt(n){n=Math.floor(n);if(n<1e4)return''+n;const u=['','万','亿','兆','京'];let i=0,x=n;while(x>=1e4&&i<4){x/=1e4;i++}return(x>=100?x.toFixed(0):x.toFixed(1))+u[i]}
 function H(id){return HEROES.find(h=>h.id==id)}
 function W(id){return WEAPONS.find(w=>w.id==id)}
-function atk(id){const h=H(id),lv=S.heroes[id];let a=h.a*Math.pow(1.09,lv-1);const wid=S.equip[id];if(wid&&S.weapons[wid]){const w=W(wid);a*=1+0.5*S.weapons[wid]*(w.fit==id?2:1)}return a}
+
+// ===== 羁绊 =====
+function activeBonds(){return BONDS.filter(b=>b.m.filter(i=>S.team.includes(i)).length>=b.need)}
+function bondPct(id){return activeBonds().filter(b=>b.m.includes(id)).reduce((s,b)=>s+b.pct,0)}
+// ===== 战斗数值 =====
+function atk(id){const h=H(id),lv=S.heroes[id];let a=h.a*Math.pow(1.09,lv-1);const wid=S.equip[id];if(wid&&S.weapons[wid]){const w=W(wid);a*=1+0.5*S.weapons[wid]*(w.fit==id?2:1)}
+ if(S.awake[id])a*=3;a*=1+bondPct(id);return a}
 function dps(){return S.team.reduce((s,i)=>s+atk(i),0)}
 function isBoss(st){return st%10==0}
 function area(st){return Math.min(Math.floor((st-1)/10),6)}
@@ -106,65 +145,146 @@ function mgold(st){return Math.ceil(2*Math.pow(1.17,st-1))*(isBoss(st)?5:1)}
 function heroCost(id){const h=H(id),lv=S.heroes[id];return Math.ceil((h.p?h.p*0.25:8)*Math.pow(1.15,lv-1))}
 function wCost(id){return 6*S.weapons[id]*S.weapons[id]}
 
-let E={hp:1,max:1,boss:false,time:0,cd:{}};
+// ===== 音乐与音效（WebAudio合成，无需文件）=====
+let AC=null,master,bgmG,sfxG,musicOn=localStorage.getItem('sg_mus')!=='0',sfxOn=localStorage.getItem('sg_sfx')!=='0',bgmTimer=null,bstep=0,nextT=0;
+const PENT=[293.66,329.63,369.99,440,493.88,587.33,659.25,739.99];
+const PAT=[[3,-1,4,5,4,3,2,-1,0,-1,1,2,1,0,-1,-1,3,4,5,-1,6,5,4,3,4,-1,2,1,0,-1,-1,-1],
+           [5,-1,6,7,6,5,4,-1,3,-1,4,5,4,2,3,-1,5,6,7,-1,6,5,4,3,2,-1,3,4,3,1,0,-1]];
+function ac(){if(!AC){const C=window.AudioContext||window.webkitAudioContext;if(!C)return null;AC=new C();master=AC.createGain();master.gain.value=.6;master.connect(AC.destination);bgmG=AC.createGain();bgmG.gain.value=.16;bgmG.connect(master);sfxG=AC.createGain();sfxG.gain.value=.7;sfxG.connect(master)}if(AC.state==='suspended')AC.resume();return AC}
+function tone(f,t,d,type,vol,dest,slide){const o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.setValueAtTime(f,t);if(slide)o.frequency.exponentialRampToValueAtTime(slide,t+d);g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+.01);g.gain.exponentialRampToValueAtTime(0.0001,t+d);o.connect(g);g.connect(dest||sfxG);o.start(t);o.stop(t+d+.05)}
+function noise(t,d,vol,f,dest){const n=Math.floor(AC.sampleRate*d),b=AC.createBuffer(1,n,AC.sampleRate),c=b.getChannelData(0);for(let i=0;i<n;i++)c[i]=Math.random()*2-1;const s=AC.createBufferSource();s.buffer=b;const fl=AC.createBiquadFilter();fl.type='bandpass';fl.frequency.value=f;const g=AC.createGain();g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);s.connect(fl);fl.connect(g);g.connect(dest||sfxG);s.start(t)}
+function bgmSchedule(){if(!AC||!musicOn)return;const sd=.34;while(nextT<AC.currentTime+.4){const p=PAT[Math.floor(bstep/32)%2],i=bstep%32,n=p[i],t=nextT;
+ if(n>=0){tone(PENT[n],t,1.0,'triangle',.5,bgmG);tone(PENT[n]*2,t,.4,'sine',.12,bgmG)}
+ if(i%16==0)tone(73.42,t,2.4,'sine',.5,bgmG);
+ if(i%16==8)tone(110,t,1.6,'sine',.35,bgmG);
+ if(i%8==0){tone(130,t,.4,'sine',.9,bgmG,45);noise(t,.15,.25,300,bgmG)}
+ if(i%8==4)tone(110,t,.25,'sine',.45,bgmG,50);
+ bstep++;nextT+=sd}}
+function startBgm(){if(!ac())return;if(!bgmTimer){nextT=AC.currentTime+.1;bgmTimer=setInterval(bgmSchedule,120)}}
+function stopBgm(){clearInterval(bgmTimer);bgmTimer=null}
+function sfx(n){if(!sfxOn||!AC||AC.state!=='running')return;const t=AC.currentTime;
+ switch(n){
+ case'click':tone(700,t,.07,'triangle',.25);break;
+ case'hit':noise(t,.08,.3,1800);tone(220,t,.1,'square',.12,0,80);break;
+ case'crit':noise(t,.12,.45,2500);tone(900,t,.15,'square',.18,0,400);break;
+ case'drum':tone(150,t,.35,'sine',1,0,45);noise(t,.12,.4,400);break;
+ case'coin':tone(988,t,.08,'square',.07);tone(1319,t+.07,.12,'square',.07);break;
+ case'up':[523,659,784].forEach((f,i)=>tone(f,t+i*.09,.2,'triangle',.35));break;
+ case'recruit':[392,523,659,784,1047].forEach((f,i)=>tone(f,t+i*.12,i==4?.7:.2,'triangle',.4));noise(t,.3,.3,500);break;
+ case'weapon':tone(1200,t,.8,'sine',.3);tone(1800,t+.05,.6,'sine',.2);noise(t,.2,.4,3500);break;
+ case'win':[523,659,784,1047,1319].forEach((f,i)=>tone(f,t+i*.11,.3,'triangle',.4));break;
+ case'lose':[400,330,260].forEach((f,i)=>tone(f,t+i*.18,.3,'sawtooth',.2));break;
+ case'awake':[262,330,392,523,659,784,1047].forEach((f,i)=>tone(f,t+i*.1,.5,'triangle',.4));tone(65,t,1.5,'sine',.8,0,30);noise(t+.6,.6,.4,3000);break;
+ case'bond':[659,784,988].forEach((f,i)=>tone(f,t+i*.08,.3,'sine',.35));break;
+ case'ult':tone(100,t,.6,'sawtooth',.4,0,400);noise(t,.4,.6,1000);tone(1200,t+.1,.4,'square',.2);break;
+ case'pick':tone(500,t,.1,'triangle',.3);break;
+ case'fail':[330,262].forEach((f,i)=>tone(f,t+i*.2,.3,'sawtooth',.2));break;
+ }}
+function updAudioBtn(){$('musBtn').textContent=musicOn?'🎵':'🔇';$('sfxBtn').textContent=sfxOn?'🔊':'🔈';$('musBtn').style.opacity=musicOn?1:.5;$('sfxBtn').style.opacity=sfxOn?1:.5}
+function startAudio(){if(!ac())return;if(musicOn)startBgm()}
+
+// ===== 战斗 =====
+let E={hp:1,max:1,boss:false,time:0,cd:{},cnt:{}};
 function spawn(){const st=S.stage,b=isBoss(st);E.boss=b;E.max=E.hp=mhp(st);E.time=b?30:0;
  const e=$('enemy');e.className=b?'boss':'';e.textContent=b?'👹':'🪖';
  $('ename').textContent=(b?'首领 '+BOSSES[area(st)]:MOBS[area(st)])+'　第'+st+'关';
  $('stageName').textContent=AREAS[area(st)]+'·第'+st+'关'+(S.hold?'（挑战前先变强！）':'');
  $('scene').style.background='linear-gradient(#'+BG[area(st)].replace(',',',#')+')';
  $('bossBtn').style.display=S.hold?'block':'none'}
-function renderHeroes(){const d=$('heroes');d.innerHTML='';S.team.forEach(id=>{const h=H(id);d.insertAdjacentHTML('beforeend',`<div class="slot"><div class="unit" id="u_${id}" style="background:${h.c}">${h.n[0]}</div><span>${h.n}</span></div>`)})}
-function fl(txt,x,y,col){const f=document.createElement('div');f.className='fl';f.textContent=txt;f.style.left=x+'px';f.style.top=y+'px';f.style.color=col||'#fff';$('scene').appendChild(f);setTimeout(()=>f.remove(),900)}
-function enemyPos(){const r=$('enemy').getBoundingClientRect(),s=$('scene').getBoundingClientRect();return[r.left-s.left+r.width/2-20+Math.random()*30,r.top-s.top+10+Math.random()*30]}
-function damage(d,crit,col){E.hp-=d;const p=enemyPos();fl((crit?'暴击 ':'')+fmt(d),p[0],p[1],col||(crit?'#ffd23f':'#fff'));const e=$('enemy');e.classList.add('hurt');setTimeout(()=>e.classList.remove('hurt'),80);if(E.hp<=0)kill()}
+function renderHeroes(){const d=$('heroes');d.innerHTML='';S.team.forEach(id=>{const h=H(id);d.insertAdjacentHTML('beforeend',`<div class="slot"><div class="unit ${S.awake[id]?'awake':''}" id="u_${id}" style="background:${h.c}">${h.n[0]}</div><span>${h.n}</span></div>`)});updBond()}
+let lastBond='';
+function updBond(){const a=activeBonds();$('bondBar').textContent=a.length?'🔗 '+a.map(b=>b.n+' +'+Math.round(b.pct*100)+'%').join('  '):'';const k=a.map(b=>b.id).join();if(k!==lastBond&&k){toast('🔗 羁绊生效：'+a.map(b=>b.n).join('、'));sfx('bond')}lastBond=k}
+function fl(txt,x,y,col,cls){const f=document.createElement('div');f.className='fl '+(cls||'');f.textContent=txt;f.style.left=x+'px';f.style.top=y+'px';f.style.color=col||'#fff';$('scene').appendChild(f);setTimeout(()=>f.remove(),900)}
+function enemyPos(){const r=$('enemy').getBoundingClientRect(),s=$('scene').getBoundingClientRect();return[Math.max(4,r.left-s.left+r.width/2-50+Math.random()*30),r.top-s.top+10+Math.random()*30]}
+function damage(d,crit,col,label){E.hp-=d;const p=enemyPos();fl((label?label+' ':'')+(crit&&!label?'暴击 ':'')+fmt(d),p[0],p[1],col||(crit?'#ffd23f':'#fff'),label?'ult':'');const e=$('enemy');e.classList.add('hurt');setTimeout(()=>e.classList.remove('hurt'),80);if(E.hp<=0)kill()}
 function kill(){const st=S.stage,b=isBoss(st);S.gold+=mgold(st);S.iron+=Math.ceil(st/4)*(b?5:1)*0.2>=1?Math.ceil(st/4)*(b?5:1)*0.2:0.2;
- S.iron=Math.round(S.iron*10)/10;
- if(b){const idx=Math.floor(st/10)-1,w=WEAPONS[idx];if(w&&!S.weapons[w.id]){S.weapons[w.id]=1;showWeapon(w)}else toast('🎉 击败首领！获得铁矿 +'+(Math.ceil(st/4)))}
+ S.iron=Math.round(S.iron*10)/10;sfx('coin');
+ if(b){const idx=Math.floor(st/10)-1,w=WEAPONS[idx];if(w&&!S.weapons[w.id]){S.weapons[w.id]=1;showWeapon(w)}else{sfx('win');toast('🎉 击败首领！获得铁矿 +'+(Math.ceil(st/4)))}}
  S.kills++;
- if(b||S.kills>=5){S.kills=0;if(b){S.stage++;S.hold=false}else{if(isBoss(S.stage+1)&&S.hold){}else{S.stage++}}
-  if(isBoss(S.stage)&&!b){}}
+ if(b||S.kills>=5){S.kills=0;if(b){S.stage++;S.hold=false}else{if(isBoss(S.stage+1)&&S.hold){}else{S.stage++}}}
  spawn();render()}
-function showWeapon(w){const f=H(w.fit);modal(`<h3>🎁 获得新兵器！</h3><b style="font-size:20px">${w.n}</b><p>${w.s}</p><p>专属武将：<b>${f.n}</b>（装备后威力翻倍！）</p><button class="btn" onclick="closeM()">太棒了</button>`)}
+function showWeapon(w){const f=H(w.fit);sfx('weapon');modal(`<h3>🎁 获得新兵器！</h3><b style="font-size:20px">${w.n}</b><p>${w.s}</p><p>专属武将：<b>${f.n}</b>（装备后威力翻倍！）</p><button class="btn" onclick="closeM()">太棒了</button>`)}
 function tick(){
- const dt=0.1;
- if(E.boss){E.time-=dt;$('timer').textContent='⏱ '+Math.ceil(E.time)+' 秒';if(E.time<=0){toast('首领太强了，先变强再来！');S.stage--;S.kills=0;S.hold=true;spawn();render();return}}else $('timer').textContent='击败敌人：'+S.kills+'/5';
- S.team.forEach(id=>{E.cd[id]=(E.cd[id]||Math.random())-dt;if(E.cd[id]<=0){E.cd[id]=1;const crit=Math.random()<0.15,d=atk(id)*(crit?2:1);const u=$('u_'+id);if(u){u.classList.add('hit');setTimeout(()=>u.classList.remove('hit'),130)}damage(d,crit)}});
+ const dt=0.1;if(duelOpen())return;
+ if(E.boss){E.time-=dt;$('timer').textContent='⏱ '+Math.ceil(E.time)+' 秒';if(E.time<=0){toast('首领太强了，先变强再来！');sfx('fail');S.stage--;S.kills=0;S.hold=true;spawn();render();return}}else $('timer').textContent='击败敌人：'+S.kills+'/5';
+ S.team.forEach(id=>{E.cd[id]=(E.cd[id]||Math.random())-dt;if(E.cd[id]<=0){E.cd[id]=1;const u=$('u_'+id);if(u){u.classList.add('hit');setTimeout(()=>u.classList.remove('hit'),130)}
+  E.cnt[id]=(E.cnt[id]||0)+1;
+  if(S.awake[id]&&E.cnt[id]%4==0){sfx('ult');damage(atk(id)*4,true,'#ffd23f','💥'+H(id).sk)}
+  else{const crit=Math.random()<0.15;sfx(crit?'crit':'hit');damage(atk(id)*(crit?2:1),crit)}}});
  $('ehp').style.width=Math.max(0,E.hp/E.max*100)+'%';
  refresh()}
 function offline(){const sec=Math.min((Date.now()-S.t)/1000,8*3600);if(sec<60)return;const st=Math.max(1,isBoss(S.stage)?S.stage-1:S.stage);const ttk=mhp(st)/dps()+1;const k=sec/ttk*0.5;const g=Math.floor(k*mgold(st)),i=Math.round(k*Math.ceil(st/4)*0.2*10)/10;S.gold+=g;S.iron+=i;modal(`<h3>🏕 离线战报</h3><p>你离开了 ${Math.floor(sec/60)} 分钟，军队继续出征：</p><p>💰 +${fmt(g)}　⚒️ +${fmt(i)}</p><button class="btn" onclick="closeM()">收下</button>`)}
 
+// ===== 单挑 =====
+let D=null;
+function duelOpen(){return !!D}
+function duelNeed(d){return d.need||[d.h]}
+function duelState(d){if(S.awake[d.h])return'done';const nd=duelNeed(d);for(const id of nd){if(!S.heroes[id])return'norecruit'}for(const id of nd){if(S.heroes[id]<d.req)return'lv'}return'ok'}
+function duelStart(did){const d=DUELS.find(x=>x.id==did);if(duelState(d)!='ok')return;const lv=S.heroes[d.h];const hp=Math.min(8,4+Math.floor(lv/8))+(d.need?2:0);D={d,hp,max:hp,eh:d.hp,emax:d.hp,log:'选择你的招式！',over:0,round:0};duelUI(true)}
+function hearts(n,m){return'❤️'.repeat(Math.max(0,n))+'🖤'.repeat(Math.max(0,m-n))}
+function duelUI(intro){const d=D.d,h=H(d.h);
+ if(intro){modal(`<h3>⚔️ ${d.t}</h3><p>${d.s}</p><p><b>🔍 情报：</b>${d.tell}</p><p class="small">规则：⚔️猛攻 胜 💨奇袭，💨奇袭 胜 🛡️格挡，🛡️格挡 胜 ⚔️猛攻。血先打光的一方失败！</p><button class="btn red" onclick="duelGo()">开始单挑！</button> <button class="btn off" onclick="closeM()">再准备一下</button>`);sfx('pick');return}
+ let btn;if(D.over==1)btn=`<button class="btn" onclick="closeM()">太帅了！</button>`;else if(D.over==2)btn=`<button class="btn red" onclick="duelStart('${d.id}')">再来一次</button> <button class="btn off" onclick="closeM()">先去变强</button>`;else btn=`<div class="mv"><button class="btn" onclick="duelPick(0)">⚔️<br>猛攻</button><button class="btn" onclick="duelPick(1)">🛡️<br>格挡</button><button class="btn" onclick="duelPick(2)">💨<br>奇袭</button></div>`;
+ modal(`<h3>⚔️ ${d.t}</h3><div style="display:flex;justify-content:space-between;text-align:center"><div><b>${h.n}</b><div class="hearts">${hearts(D.hp,D.max)}</div></div><div style="font-size:24px">VS</div><div><b>${d.oe}${d.o}</b><div class="hearts">${hearts(D.eh,D.emax)}</div></div></div><p style="min-height:48px">${D.log}</p><p class="small">🔍 ${d.tell}</p>${btn}`)}
+function duelGo(){duelUI(false)}
+function duelPick(m){if(!D||D.over)return;const d=D.d;const e=Math.random()<.55?d.fav:(d.fav+1+Math.floor(Math.random()*2))%3;
+ let txt=`你出${MI[m]}${MV[m]}，${d.o}出${MI[e]}${MV[e]}：`;
+ if(m==e){txt+='势均力敌，平手！';sfx('click')}
+ else if(e===(m+2)%3){D.eh--;txt+='✨ 命中！'+d.o+'受伤了！';sfx('crit')}
+ else{D.hp--;txt+='💢 糟糕，你被击中了！';sfx('hit')}
+ D.log=txt;
+ if(D.eh<=0){D.over=1;S.awake[d.h]=true;const h=H(d.h);sfx('awake');D.log=`🎉 <b>胜利！</b> ${h.n}赢得了「${d.t}」！<br>🌟 <b>${h.n}觉醒了！</b>获得称号「${h.ti}」<br>攻击力 ×3，每攻击4次释放绝技「${h.sk}」！`;S.gold+=mgold(S.stage)*30;renderHeroes();render()}
+ else if(D.hp<=0){D.over=2;sfx('lose');D.log+='<br>😢 你败了……去研究一下对手的习惯，再来一次吧！'}
+ duelUI(false)}
+
+// ===== 界面 =====
 let tab=0;
+function nm(id){const h=H(id);return S.awake[id]?'【'+h.ti+'】'+h.n:h.n}
 function render(){const p=$('panel');let h='';
- if(tab==0){HEROES.forEach(x=>{const lv=S.heroes[x.id];const has=!!lv;const inT=S.team.includes(x.id);const wid=S.equip[x.id];
-  h+=`<div class="card ${has?'':'locked'}"><div class="unit" style="background:${x.c}" onclick="story('${x.id}')">${x.n[0]}</div><div class="info"><b>${x.n}</b> <span class="small">${x.f}</span> ${has?'Lv.'+lv:''}<br>${has?'攻击 <span id="atk_'+x.id+'">'+fmt(atk(x.id))+'</span>　兵器：'+(wid?W(wid).n:'无'):'攻击力 '+fmt(x.a)+'　点头像看故事'}</div>
+ if(tab==0){HEROES.forEach(x=>{const lv=S.heroes[x.id];const has=!!lv;const inT=S.team.includes(x.id);const wid=S.equip[x.id];const bp=bondPct(x.id);
+  h+=`<div class="card ${has?'':'locked'} ${S.awake[x.id]?'on':''}"><div class="unit ${S.awake[x.id]?'awake':''}" style="background:${x.c}" onclick="story('${x.id}')">${x.n[0]}</div><div class="info"><b>${has?nm(x.id):x.n}</b> <span class="small">${x.f}</span> ${has?'Lv.'+lv:''} ${S.awake[x.id]?'<span class="tag">觉醒</span>':''}<br>${has?'攻击 <span id="atk_'+x.id+'">'+fmt(atk(x.id))+'</span>　兵器：'+(wid?W(wid).n:'无')+(bp?'<br>🔗 羁绊加成 +'+Math.round(bp*100)+'%':''):'攻击力 '+fmt(x.a)+'　点头像看故事'}</div>
   <div class="col">`+(has?`<button class="btn" id="up_${x.id}" onclick="upHero('${x.id}')">升级<br>💰${fmt(heroCost(x.id))}</button><button class="btn alt" onclick="toggleTeam('${x.id}')">${inT?'下阵':'出战'}</button><button class="btn alt2" onclick="equipM('${x.id}')">兵器</button>`:`<button class="btn" id="rc_${x.id}" onclick="recruit('${x.id}')">招募<br>💰${fmt(x.p)}</button>`)+`</div></div>`})}
  else if(tab==1){h+='<div class="small" style="margin:4px">击败每个关卡首领（第10、20、30…关）可获得新兵器。给专属武将装备，威力翻倍！</div>';WEAPONS.forEach((w,i)=>{const lv=S.weapons[w.id];const f=H(w.fit);
   h+=`<div class="card ${lv?'':'locked'}"><div class="unit" style="background:#8b5a2b;font-size:26px">${lv?'🗡️':'🔒'}</div><div class="info"><b>${lv?w.n:'？？？'}</b> ${lv?'Lv.'+lv:''}<br>${lv?w.s+'<br>专属：'+f.n:'击败第'+(i+1)*10+'关首领获得'}</div>`+(lv?`<button class="btn" id="wu_${w.id}" onclick="upW('${w.id}')">强化<br>⚒️${fmt(wCost(w.id))}</button>`:'')+`</div>`})}
- else h=`<div class="card" style="display:block;line-height:1.7"><b>怎么玩？</b><br>① 武将自动战斗，打赢得💰金币和⚒️铁矿<br>② 用金币招募、升级武将，最多3人同时出战<br>③ 每10关有首领，30秒内打败它！打不过就先变强再点“挑战首领”<br>④ 击败首领得兵器，用铁矿强化。专属武将装备威力翻倍<br>⑤ 点击战场可以擂战鼓造成额外伤害<br>⑥ 关掉游戏军队继续出征，最多算8小时<br><br><button class="btn" onclick="resetAll()">重新开始</button></div>`;
+ else if(tab==2){h+='<div class="small" style="margin:4px">武将达到指定等级，就能重演名场面！单挑获胜，武将<b>觉醒</b>：攻击力×3，获得称号和绝技。</div>';DUELS.forEach(d=>{const st=duelState(d);const hh=H(d.h);
+  const need=duelNeed(d).map(i=>H(i).n).join('、');
+  let b,desc;
+  if(st=='done'){b='<span class="tag">已觉醒 ✅</span>';desc='称号「'+hh.ti+'」绝技「'+hh.sk+'」'}
+  else if(st=='norecruit'){b='<button class="btn off">未招募</button>';desc='需要先招募：'+need}
+  else if(st=='lv'){b='<button class="btn off">Lv.'+d.req+'</button>';desc='需要'+(d.need?'三人':hh.n)+'升到 Lv.'+d.req}
+  else{b=`<button class="btn red" onclick="duelStart('${d.id}')">挑战！</button>`;desc='可以挑战了！'}
+  h+=`<div class="card ${st=='done'?'on':st=='ok'?'':'locked'}"><div class="unit" style="background:${hh.c}">${hh.n[0]}</div><div class="info"><b>${d.t}</b><br>${hh.n} VS ${d.o}<br><span class="small">${desc}</span></div>${b}</div>`})}
+ else if(tab==3){h+='<div class="small" style="margin:4px">有故事的武将<b>同时出战</b>，会触发羁绊，攻击力提升！（最多3人出战，搭配很重要）</div>';const act=activeBonds().map(b=>b.id);BONDS.forEach(b=>{const on=act.includes(b.id);
+  const mem=b.m.map(i=>`<span style="${S.heroes[i]?'':'opacity:.5'}${S.team.includes(i)?';color:#ffe08a;font-weight:bold':''}">${H(i).n}</span>`).join('、');
+  h+=`<div class="card ${on?'on':''}"><div class="unit" style="background:#8b5a2b;font-size:24px">🔗</div><div class="info"><b>${b.n}</b> ${on?'<span class="tag">生效中</span>':''}<br>${mem}${b.need<b.m.length?'（任意'+b.need+'位）':''}<br>效果：相关武将攻击 <b>+${Math.round(b.pct*100)}%</b><br><span class="small">${b.s}</span></div></div>`})}
+ else h=`<div class="card" style="display:block;line-height:1.7"><b>怎么玩？</b><br>① 武将自动战斗，打赢得💰金币和⚒️铁矿<br>② 用金币招募、升级武将，最多3人同时出战<br>③ 每10关有首领，30秒内打败它！打不过就先变强再点“挑战首领”<br>④ 击败首领得兵器，用铁矿强化。专属武将装备威力翻倍<br>⑤ <b>单挑</b>：武将升到指定等级，挑战名场面，赢了就觉醒<br>⑥ <b>羁绊</b>：有关系的武将一起出战有加成<br>⑦ 点击战场可以擂战鼓造成额外伤害<br>⑧ 关掉游戏军队继续出征，最多算8小时<br>⑨ 右上角可以关闭音乐🎵和音效🔊<br><br><button class="btn" onclick="resetAll()">重新开始</button></div>`;
  p.innerHTML=h;document.querySelectorAll('#tabs div').forEach((d,i)=>d.className=i==tab?'on':'');refresh()}
 function refresh(){$('gold').textContent=fmt(S.gold);$('iron').textContent=fmt(S.iron);$('dps').textContent=fmt(dps());
  HEROES.forEach(x=>{const b=$('up_'+x.id);if(b)b.classList.toggle('off',S.gold<heroCost(x.id));const r=$('rc_'+x.id);if(r)r.classList.toggle('off',S.gold<x.p);const a=$('atk_'+x.id);if(a)a.textContent=fmt(atk(x.id))});
  WEAPONS.forEach(w=>{const b=$('wu_'+w.id);if(b)b.classList.toggle('off',S.iron<wCost(w.id))})}
-function upHero(id){const c=heroCost(id);if(S.gold<c)return;S.gold-=c;S.heroes[id]++;render()}
-function recruit(id){const h=H(id);if(S.gold<h.p)return;S.gold-=h.p;S.heroes[id]=1;if(S.team.length<3)S.team.push(id);renderHeroes();render();modal(`<h3>🎉 ${h.n}加入！</h3><p>${h.s}</p><button class="btn" onclick="closeM()">欢迎！</button>`)}
+function upHero(id){const c=heroCost(id);if(S.gold<c)return;S.gold-=c;S.heroes[id]++;sfx('up');render()}
+function recruit(id){const h=H(id);if(S.gold<h.p)return;S.gold-=h.p;S.heroes[id]=1;if(S.team.length<3)S.team.push(id);sfx('recruit');renderHeroes();render();modal(`<h3>🎉 ${h.n}加入！</h3><p>${h.s}</p><button class="btn" onclick="closeM()">欢迎！</button>`)}
 function toggleTeam(id){const i=S.team.indexOf(id);if(i>=0){if(S.team.length>1)S.team.splice(i,1);else return toast('至少要有1位武将出战')}else{if(S.team.length>=3)return toast('最多3人出战，先让别人下阵');S.team.push(id)}renderHeroes();render()}
-function upW(id){const c=wCost(id);if(S.iron<c)return;S.iron-=c;S.weapons[id]++;render()}
+function upW(id){const c=wCost(id);if(S.iron<c)return;S.iron-=c;S.weapons[id]++;sfx('up');render()}
 function equipM(id){const h=H(id);let m=`<h3>给${h.n}选兵器</h3>`;const own=WEAPONS.filter(w=>S.weapons[w.id]);if(!own.length)m+='<p>还没有兵器，去击败首领吧！</p>';own.forEach(w=>{m+=`<button class="btn" style="width:100%;margin:4px 0" onclick="setEq('${id}','${w.id}')">${w.n} Lv.${S.weapons[w.id]}${w.fit==id?' ⭐专属':''}</button>`});m+=`<button class="btn alt" style="width:100%" onclick="setEq('${id}','')">卸下兵器</button> <button class="btn off" style="width:100%;margin-top:6px" onclick="closeM()">关闭</button>`;modal(m)}
 function setEq(h,w){for(const k in S.equip)if(S.equip[k]==w&&w)delete S.equip[k];if(w)S.equip[h]=w;else delete S.equip[h];closeM();render()}
-function story(id){const h=H(id);modal(`<h3>${h.n}（${h.f}）</h3><p>${h.s}</p><button class="btn" onclick="closeM()">关闭</button>`)}
+function story(id){const h=H(id);modal(`<h3>${nm(id)}（${h.f}）</h3><p>${h.s}</p>${S.awake[id]?'<p>🌟 绝技：'+h.sk+'</p>':''}<button class="btn" onclick="closeM()">关闭</button>`)}
 function modal(h){$('mbox').innerHTML=h;$('modal').style.display='flex'}
-function closeM(){$('modal').style.display='none'}
+function closeM(){D=null;$('modal').style.display='none';render()}
 function toast(t){const e=$('toast');e.textContent=t;e.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display='none',2200)}
 function resetAll(){if(confirm('确定清空全部进度重新开始吗？')){localStorage.removeItem('sg_v1');location.reload()}}
 
-$('scene').addEventListener('click',e=>{if(e.target.id=='bossBtn')return;const r=$('scene').getBoundingClientRect();damage(Math.max(1,dps()*0.6),false,'#7fd6ff');})
+$('scene').addEventListener('click',e=>{if(e.target.id=='bossBtn'||D)return;damage(Math.max(1,dps()*0.6),false,'#7fd6ff');sfx('drum')})
 $('bossBtn').onclick=()=>{S.hold=false;S.stage++;S.kills=0;spawn();render()};
-['t0','t1','t2'].forEach((id,i)=>$(id).onclick=()=>{tab=i;render()});
-load();offline();renderHeroes();spawn();render();
+['t0','t1','t2','t3','t4'].forEach((id,i)=>$(id).onclick=()=>{tab=i;render()});
+$('musBtn').onclick=()=>{musicOn=!musicOn;localStorage.setItem('sg_mus',musicOn?'1':'0');if(musicOn)startBgm();else stopBgm();updAudioBtn()};
+$('sfxBtn').onclick=()=>{sfxOn=!sfxOn;localStorage.setItem('sg_sfx',sfxOn?'1':'0');updAudioBtn()};
+document.addEventListener('pointerdown',e=>{startAudio();if(e.target.closest&&e.target.closest('.btn,#tabs div,.ic'))sfx('click')});
+load();offline();renderHeroes();spawn();render();updAudioBtn();
 setInterval(tick,100);
-setInterval(()=>{save();S.play=(S.play||0)+1;},5000);
+setInterval(save,5000);
 setInterval(()=>modal('<h3>😊 休息一下吧</h3><p>已经玩了30分钟啦！起来活动活动，看看远处，喝口水。军队会替你继续出征的！</p><button class="btn" onclick="closeM()">好的</button>'),30*60*1000);
-document.addEventListener('visibilitychange',()=>{if(document.hidden)save()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){save();if(AC)AC.suspend()}else if(AC&&(musicOn||sfxOn))AC.resume()});
 </script>
 </body>
 </html>
