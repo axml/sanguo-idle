@@ -197,8 +197,40 @@ function isBoss(st){return st%10==0}
 function area(st){return Math.min(Math.floor((st-1)/10),15)}
 function mhp(st){return 12*Math.pow(1.2,st-1)*(isBoss(st)?10:1)}
 function mgold(st){return Math.ceil(2*Math.pow(1.17,st-1))*(isBoss(st)?5:1)}
-function heroCost(id){const h=H(id),lv=S.heroes[id];return Math.ceil((h.p?h.p*0.25:8)*Math.pow(1.15,lv-1)*Math.max(.4,1-0.02*bl('dojo')))}
-function wCost(id){return Math.ceil(6*S.weapons[id]*S.weapons[id]*Math.max(.4,1-0.02*bl('workshop')))}
+const MAX_STEP=500;
+let buyMode=(()=>{const m=localStorage.getItem('sg_buy');return m==='10'?10:m==='max'?'max':1})();
+function setBuyMode(m){buyMode=(m===10||m==='max')?m:1;try{localStorage.setItem('sg_buy',String(buyMode))}catch(e){}sfx('click');render()}
+function buyBarHTML(label){
+  const btn=(m,txt)=>`<button class="${buyMode===m?'on':''}" onclick="setBuyMode(${m==='max'?"'max'":m})">${txt}</button>`;
+  return `<div class="buybar"><span>${label}</span><div class="buy-seg">${btn(1,'×1')}${btn(10,'×10')}${btn('max','最大')}</div></div>`;
+}
+function heroCostAt(id,lv){const h=H(id);return Math.ceil((h.p?h.p*0.25:8)*Math.pow(1.15,lv-1)*Math.max(.4,1-0.02*bl('dojo')))}
+function heroCost(id){return heroCostAt(id,S.heroes[id])}
+function wCostAt(id,lv){return Math.ceil(6*lv*lv*Math.max(.4,1-0.02*bl('workshop')))}
+function wCost(id){return wCostAt(id,S.weapons[id])}
+function calcPlan(lv,budget,mode,costFn){
+  if(mode===1){const c=costFn(lv);return{n:1,cost:c,ok:budget>=c}}
+  if(mode===10){
+    let sum=0;
+    for(let i=0;i<10;i++){
+      const c=costFn(lv+i);
+      if(!Number.isFinite(c)||!Number.isFinite(sum+c))return{n:10,cost:Infinity,ok:false};
+      sum+=c;
+    }
+    return{n:10,cost:sum,ok:budget>=sum};
+  }
+  let sum=0,n=0;
+  for(let i=0;i<MAX_STEP;i++){
+    const c=costFn(lv+i);
+    if(!Number.isFinite(c)||!Number.isFinite(sum+c)||sum+c>budget)break;
+    sum+=c;n++;
+  }
+  if(n>0)return{n,cost:sum,ok:true};
+  return{n:1,cost:costFn(lv),ok:false};
+}
+function heroPlan(id,mode){return calcPlan(S.heroes[id]||1,S.gold,mode,lv=>heroCostAt(id,lv))}
+function wPlan(id,mode){return calcPlan(S.weapons[id]||1,S.iron,mode,lv=>wCostAt(id,lv))}
+function planLabel(verb,p){return p.n>1?`${verb}${p.n}级`:(verb==='升'?'升级':'强化')}
 
 // ===== 军师系统 =====
 function advCap(){return Math.min(10,2*bl('academy'))}
@@ -423,8 +455,8 @@ function baseHTML(){
     <div class="small" id="r_ex" style="margin-top:5px"></div>
   </div>
   <div class="sub">
-    <button class="btn ${bsub==0?'':'off'}" onclick="bsub=0;render()">城池建造</button>
-    <button class="btn ${bsub==1?'':'off'}" onclick="bsub=1;render()">科技研究</button>
+    <button class="btn ${bsub==0?'':'off'}" onclick="bsub=0;render()">城池建造<span class="dot" id="dot_bld"></span></button>
+    <button class="btn ${bsub==1?'':'off'}" onclick="bsub=1;render()">科技研究<span class="dot" id="dot_tech"></span></button>
   </div>`;
   if(bsub==0){
     const r=rates();
@@ -719,17 +751,22 @@ function nm(id){const h=H(id);return S.awake[id]?'【'+h.ti+'】'+h.n:h.n}
 function render(){
   const p=$('panel');let h='';
   if(tab==0){
+    h+=buyBarHTML('武将批量升级');
     HEROES.forEach(x=>{
       const lv=S.heroes[x.id],has=!!lv,inT=S.team.includes(x.id),wid=S.equip[x.id],bp=bondPct(x.id);
       const av=SG().avatarHTML(x.id,{size:'md',awake:!!S.awake[x.id],dim:!has,attrs:`onclick="story('${x.id}')"`});
+      const p=has?heroPlan(x.id,buyMode):null;
+      const cTxt=p?(Number.isFinite(p.cost)?fmt(p.cost):'上限'):'';
       h+=`<div class="card ${has?'':'locked'} ${S.awake[x.id]?'on':''}">${av}<div class="info"><b>${has?nm(x.id):x.n}</b><span class="fchip ${x.f}">${x.f}</span> ${has?'<span class="small">Lv.'+lv+'</span>':''} ${S.awake[x.id]?'<span class="tag">觉醒</span>':''}<br>${has?'攻击 <b id="atk_'+x.id+'" style="font-size:13px;color:#ffe48a">'+fmt(atk(x.id))+'</b>　兵器：'+(wid&&W(wid)?W(wid).n:'无')+(bp?'<br><span style="color:#85e8ae">羁绊加成 +'+Math.round(bp*100)+'%</span>':''):'基础攻击 '+fmt(x.a)+'　点头像看故事'}</div>
-      <div class="col">${has?`<button class="btn sm" id="up_${x.id}" onclick="upHero('${x.id}')">升级<br><span class="cost">${SG().resIcon('gold')}${fmt(heroCost(x.id))}</span></button><button class="btn alt sm" onclick="toggleTeam('${x.id}')">${inT?'下阵':'出战'}</button><button class="btn alt2 sm" onclick="equipM('${x.id}')">兵器</button>`:`<button class="btn sm" id="rc_${x.id}" onclick="recruit('${x.id}')">招募<br><span class="cost">${SG().resIcon('gold')}${fmt(x.p)}</span></button>`}</div></div>`;
+      <div class="col">${has?`<button class="btn sm ${p.ok?'':'off'}" id="up_${x.id}" onclick="upHero('${x.id}')"><span id="upl_${x.id}">${planLabel('升',p)}</span><br><span class="cost">${SG().resIcon('gold')}<span id="upc_${x.id}">${cTxt}</span></span></button><button class="btn alt sm" onclick="toggleTeam('${x.id}')">${inT?'下阵':'出战'}</button><button class="btn alt2 sm" onclick="equipM('${x.id}')">兵器</button>`:`<button class="btn sm" id="rc_${x.id}" onclick="recruit('${x.id}')">招募<br><span class="cost">${SG().resIcon('gold')}${fmt(x.p)}</span></button>`}</div></div>`;
     });
   }else if(tab==1){
-    h='<div class="hint-top">击败每 10 关首领即可获得神兵。给<b>专属武将</b>装备，兵器威力翻倍！</div>';
+    h='<div class="hint-top">击败每 10 关首领即可获得神兵。给<b>专属武将</b>装备，兵器威力翻倍！</div>'+buyBarHTML('兵器批量强化');
     WEAPONS.forEach((w,i)=>{
       const lv=S.weapons[w.id],f=H(w.fit);
-      h+=`<div class="card ${lv?'':'locked'}"><div class="wbox ${lv?'':'locked'}">${SG().weaponSVG(w.id)}${lv?`<div class="w-own">${SG().avatarHTML(w.fit,{size:'xs'})}</div>`:''}</div><div class="info"><b>${lv?w.n:'未解锁神兵'}</b> ${lv?'<span class="tag jade">Lv.'+lv+'</span>':''}<br>${lv?`<span class="small">${w.s}</span><br>专属：<b>${f.n}</b>（威力×2）`:`<span class="small">击败第 ${(i+1)*10} 关首领获得（专属：${f.n}）</span>`}</div>${lv?`<button class="btn sm" id="wu_${w.id}" onclick="upW('${w.id}')">强化<br><span class="cost">${SG().resIcon('iron')}${fmt(wCost(w.id))}</span></button>`:''}</div>`;
+      const p=lv?wPlan(w.id,buyMode):null;
+      const cTxt=p?(Number.isFinite(p.cost)?fmt(p.cost):'上限'):'';
+      h+=`<div class="card ${lv?'':'locked'}"><div class="wbox ${lv?'':'locked'}">${SG().weaponSVG(w.id)}${lv?`<div class="w-own">${SG().avatarHTML(w.fit,{size:'xs'})}</div>`:''}</div><div class="info"><b>${lv?w.n:'未解锁神兵'}</b> ${lv?'<span class="tag jade">Lv.'+lv+'</span>':''}<br>${lv?`<span class="small">${w.s}</span><br>专属：<b>${f.n}</b>（威力×2）`:`<span class="small">击败第 ${(i+1)*10} 关首领获得（专属：${f.n}）</span>`}</div>${lv?`<button class="btn sm ${p.ok?'':'off'}" id="wu_${w.id}" onclick="upW('${w.id}')"><span id="wul_${w.id}">${planLabel('强',p)}</span><br><span class="cost">${SG().resIcon('iron')}<span id="wuc_${w.id}">${cTxt}</span></span></button>`:''}</div>`;
     });
   }else if(tab==2){
     h='<div class="hint-top">武将升到指定等级即可重演历史名场面！获胜后<b>觉醒</b>：攻击力×3，并获得称号与绝技。</div>';
@@ -761,18 +798,85 @@ function render(){
   document.querySelectorAll('#tabs div').forEach((d,i)=>d.className=i==tab?'on':'');
   refresh();
 }
+function setDot(id,on,num){
+  const el=$(id);if(!el)return;
+  if(on){
+    el.classList.add('show');
+    if(num!=null){el.classList.add('num');el.textContent=num}
+    else{el.classList.remove('num');el.textContent=''}
+  }else{
+    el.classList.remove('show','num');el.textContent='';
+  }
+}
+function updateDots(){
+  const canRecruit=HEROES.some(h=>!S.heroes[h.id]&&S.gold>=h.p);
+  const canFillTeam=S.team.length<maxTeam()&&Object.keys(S.heroes).some(id=>H(id)&&!S.team.includes(id));
+  const usedEq=new Set(Object.values(S.equip));
+  const hasFreeEq=Object.keys(S.weapons).some(wid=>S.weapons[wid]>0&&!usedEq.has(wid))&&S.team.some(id=>!S.equip[id]);
+  setDot('dot_0',canRecruit||canFillTeam||hasFreeEq);
+
+  const canWeapon=WEAPONS.some(w=>S.weapons[w.id]>0&&S.iron>=wCostAt(w.id,S.weapons[w.id]));
+  setDot('dot_1',canWeapon);
+
+  const duelCnt=DUELS.filter(d=>duelState(d)==='ok').length;
+  setDot('dot_2',duelCnt>0,duelCnt>0?duelCnt:null);
+
+  setDot('dot_3',false);
+
+  const cap=advCap();
+  const canAdv=ADV.some(a=>{
+    const st=S.adv[a.id];
+    if(!st)return S.gold>=a.p;
+    return['sc','fm'].some(w=>st[w]<10&&st[w]<cap&&S.base.res.scroll>=advCost(st[w]));
+  });
+  setDot('dot_4',canAdv);
+
+  const canBld=BUILD.some(b=>!buildLock(b)&&canPay(costOf(b,bl(b.id))));
+  const canTech=TECH.some(t=>{
+    if(techLock(t))return false;
+    const c=t.c(tl(t.id));for(const k in c)c[k]=Math.ceil(c[k]);
+    return canPay(c);
+  });
+  setDot('dot_5',canBld||canTech);
+  setDot('dot_bld',canBld);
+  setDot('dot_tech',canTech);
+}
 function refresh(){
   $('gold').textContent=fmt(S.gold);$('iron').textContent=fmt(S.iron);$('dps').textContent=fmt(dps());
-  HEROES.forEach(x=>{
-    const b=$('up_'+x.id);if(b)b.classList.toggle('off',S.gold<heroCost(x.id));
-    const r=$('rc_'+x.id);if(r)r.classList.toggle('off',S.gold<x.p);
-    const a=$('atk_'+x.id);if(a)a.textContent=fmt(atk(x.id));
-  });
-  WEAPONS.forEach(w=>{const b=$('wu_'+w.id);if(b)b.classList.toggle('off',S.iron<wCost(w.id))});
+  if(tab==0){
+    HEROES.forEach(x=>{
+      const b=$('up_'+x.id);
+      if(b&&S.heroes[x.id]){
+        const p=heroPlan(x.id,buyMode);
+        b.classList.toggle('off',!p.ok);
+        const lb=$('upl_'+x.id);if(lb)lb.textContent=planLabel('升',p);
+        const ct=$('upc_'+x.id);if(ct)ct.textContent=Number.isFinite(p.cost)?fmt(p.cost):'上限';
+      }
+      const r=$('rc_'+x.id);if(r)r.classList.toggle('off',S.gold<x.p);
+      const a=$('atk_'+x.id);if(a)a.textContent=fmt(atk(x.id));
+    });
+  }else if(tab==1){
+    WEAPONS.forEach(w=>{
+      const b=$('wu_'+w.id);
+      if(b&&S.weapons[w.id]){
+        const p=wPlan(w.id,buyMode);
+        b.classList.toggle('off',!p.ok);
+        const lb=$('wul_'+w.id);if(lb)lb.textContent=planLabel('强',p);
+        const ct=$('wuc_'+w.id);if(ct)ct.textContent=Number.isFinite(p.cost)?fmt(p.cost):'上限';
+      }
+    });
+  }
   if(tab==4)advRefresh();
   if(tab==5)baseRefresh();
+  updateDots();
 }
-function upHero(id){const c=heroCost(id);if(S.gold<c)return;S.gold-=c;S.heroes[id]++;sfx('up');render()}
+function upHero(id){
+  if(!S.heroes[id])return;
+  const p=heroPlan(id,buyMode);if(!p.ok)return;
+  S.gold-=p.cost;S.heroes[id]+=p.n;sfx('up');
+  if(p.n>1)toast(H(id).n+' 连升 '+p.n+' 级！');
+  render();
+}
 function recruit(id){
   const h=H(id);if(S.gold<h.p)return;
   S.gold-=h.p;S.heroes[id]=1;if(S.team.length<maxTeam())S.team.push(id);
@@ -785,7 +889,13 @@ function toggleTeam(id){
   else{if(S.team.length>=maxTeam())return toast('最多 '+maxTeam()+' 人出战，先让别人下阵');S.team.push(id)}
   renderHeroes();render();
 }
-function upW(id){const c=wCost(id);if(S.iron<c)return;S.iron-=c;S.weapons[id]++;sfx('up');render()}
+function upW(id){
+  if(!S.weapons[id])return;
+  const p=wPlan(id,buyMode);if(!p.ok)return;
+  S.iron-=p.cost;S.weapons[id]+=p.n;sfx('up');
+  if(p.n>1)toast(W(id).n+' 强化 +'+p.n+' 级！');
+  render();
+}
 function equipM(id){
   const h=H(id);
   let m=`<h3>给 ${h.n} 选兵器</h3>`;
@@ -884,7 +994,7 @@ function initChrome(){
   const labels=['武将','兵器','单挑','羁绊','军师','大本营'];
   labels.forEach((lbl,i)=>{
     const el=$('t'+i);
-    el.innerHTML=SG().tabIcon(i)+'<span>'+lbl+'</span>';
+    el.innerHTML=SG().tabIcon(i)+'<span>'+lbl+'</span><span class="dot" id="dot_'+i+'"></span>';
     el.onclick=()=>{tab=i;render()};
   });
 }
