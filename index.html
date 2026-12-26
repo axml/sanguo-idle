@@ -23,6 +23,7 @@ body{margin:0;background:#2b1d14;color:#fff3d6;font-family:-apple-system,"PingFa
 .res{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:13px;font-weight:bold}
 .sub{display:flex;gap:8px;margin:6px 0}.sub .btn{flex:1}
 .cost{font-size:12px}.bad{color:#ff8a8a}
+#tabs div{font-size:13px!important}
 .gh{margin:10px 4px 4px;font-weight:bold;color:#ffe08a}
 #enemyBox{position:absolute;right:20px;top:70px;text-align:center}
 #enemy{width:100px;height:100px;font-size:44px;border-radius:50%;background:#7a1f1f;border:4px solid #ffd27a;display:flex;align-items:center;justify-content:center;margin:0 auto;box-shadow:0 4px 10px #000a;transition:transform .08s}
@@ -72,13 +73,13 @@ button{font-family:inherit}
   <button id="bossBtn">挑战首领！</button>
   <div id="hint">👆 点击战场擂战鼓，造成额外伤害</div>
 </div>
-<div id="tabs"><div id="t0" class="on">武将</div><div id="t1">兵器</div><div id="t2">单挑</div><div id="t3">羁绊</div><div id="t4">大本营</div><div id="t5">说明</div></div>
+<div id="tabs"><div id="t0" class="on">武将</div><div id="t1">兵器</div><div id="t2">单挑</div><div id="t3">羁绊</div><div id="t4">军师</div><div id="t5">大本营</div><div id="t6">说明</div></div>
 <div id="panel"></div>
 <div id="modal"><div id="mbox"></div></div>
 <div id="toast"></div>
 
 <script>
-const HEROES=[
+let HEROES=[
 {id:'liubei',n:'刘备',f:'蜀',c:'#2e9e4f',p:0,a:5,sk:'仁德天下',ti:'仁君',s:'字玄德，汉室宗亲。与关羽、张飞桃园结义，以仁德著称，后来建立蜀汉。'},
 {id:'guanyu',n:'关羽',f:'蜀',c:'#2e9e4f',p:120,a:14,sk:'青龙斩',ti:'武圣',s:'字云长，红脸长髯，使青龙偃月刀，人称“武圣”。温酒斩华雄、过五关斩六将都是他的名场面。'},
 {id:'zhangfei',n:'张飞',f:'蜀',c:'#2e9e4f',p:600,a:35,sk:'怒吼震天',ti:'万人敌',s:'字翼德，嗓门洪亮，长坂坡一声怒吼，吓退曹军追兵。使一杆丈八蛇矛。'},
@@ -105,7 +106,7 @@ const HEROES=[
 {id:'pangtong',n:'庞统',ab:'统',f:'蜀',c:'#2e9e4f',p:1e16,a:15000000000,sk:'连环妙计',ti:'凤雏',s:'字士元，号凤雏，与卧龙诸葛亮齐名。赤壁之战中，他献上“连环计”，让曹军战船都连在了一起。'}
 ];
 function ab(h){return h.ab||h.n[0]}
-const WEAPONS=[
+let WEAPONS=[
 {id:'qinglong',n:'青龙偃月刀',fit:'guanyu',s:'关羽的兵器，相传重八十二斤，刀身刻有青龙，威风凛凛。'},
 {id:'bashe',n:'丈八蛇矛',fit:'zhangfei',s:'张飞的长矛，矛长一丈八尺，矛头弯曲如蛇。'},
 {id:'shuanggu',n:'双股剑',fit:'liubei',s:'刘备的佩剑，一对双剑，一剑在手不够，两剑护身。'},
@@ -130,7 +131,7 @@ const WEAPONS=[
 {id:'fengyu',n:'凤羽扇',fit:'pangtong',s:'庞统的羽扇，用凤凰羽毛制成，轻轻一摇，妙计频出。'}
 ];
 // 单挑：fav=敌人最爱用的招式(0猛攻 1格挡 2奇袭)
-const DUELS=[
+let DUELS=[
 {id:'d1',h:'guanyu',t:'温酒斩华雄',o:'华雄',oe:'👹',req:5,hp:5,fav:0,tell:'华雄力大无穷，最爱猛攻！',s:'十八路诸侯讨伐董卓，华雄连斩数员大将。关羽主动请战，曹操斟了一杯热酒，关羽说：“酒先放着，我去去就回！”'},
 {id:'d2',h:'zhangfei',t:'葭萌关夜战',o:'马超',oe:'🐴',req:5,hp:5,fav:2,tell:'马超骑术精湛，喜欢奇袭绕后！',s:'张飞与马超在葭萌关大战，从白天打到晚上，点起火把继续再战，打了三百回合不分胜负。'},
 {id:'d3',h:'zhaoyun',t:'磐河战文丑',o:'文丑',oe:'🏹',req:10,hp:6,fav:1,tell:'文丑沉稳老练，常常先防守再反击。',s:'赵云初出茅庐，在磐河之战中单枪匹马迎战袁绍大将文丑，枪法凌厉，打得文丑落荒而逃。'},
@@ -175,6 +176,64 @@ const BONDS=[
 {id:'caoying',n:'曹营猛将',m:['caocao','xuchu','dianwei','xiahoudun','zhangliao'],need:2,pct:.25,s:'曹操麾下猛将如云：许褚、典韦、夏侯惇、张辽，任意两位同时出战就有加成。'},
 {id:'wuhu2',n:'东吴猛将',m:['sunce','taishici','ganning','luxun','sunquan'],need:2,pct:.25,s:'东吴也是人才济济：孙策、太史慈、甘宁、陆逊、孙权，任意两位同时出战有加成。'}
 ];
+// ===== 武将按史实武力重排 / 文官(军师)分离 =====
+const ORDER=['liubei','sunquan','caocao','xiahoudun','jiangwei','zhangliao','weiyan','ganning','taishici','huangzhong','zhaoyun','sunce','xuchu','dianwei','machao','guanyu','zhangfei','lvbu'];
+function sig(x){return Number(x.toPrecision(2))}
+HEROES=ORDER.map(id=>HEROES.find(h=>h.id==id));
+HEROES.forEach((h,i)=>{h.a=sig(5*Math.pow(3.42,i));h.p=i?sig(120*Math.pow(6.8,i-1)):0});
+WEAPONS.push({id:'hutou',n:'虎头湛金枪',fit:'machao',s:'马超的长枪，枪头是虎头形状，通体银白，冲锋时像闪电一样。'},{id:'baodiao',n:'宝雕弓',fit:'huangzhong',s:'黄忠的神弓，能百步穿杨。定军山一战，他一箭射杀了夏侯渊。'});
+WEAPONS=WEAPONS.filter(w=>ORDER.includes(w.fit));
+WEAPONS.sort((a,b)=>ORDER.indexOf(a.fit)-ORDER.indexOf(b.fit));
+DUELS=DUELS.filter(d=>ORDER.includes(d.h));
+DUELS.sort((a,b)=>Math.max(...duelNeed(a).map(i=>ORDER.indexOf(i)))-Math.max(...duelNeed(b).map(i=>ORDER.indexOf(i))));
+DUELS.forEach((d,i)=>{d.req=5+i;d.hp=Math.min(10,5+Math.floor(i/4))});
+['chibi','wolong','duishou','chuancheng2'].forEach(id=>{BONDS.find(b=>b.id==id).all=true});
+const ADV=[
+{id:'luxun',n:'陆逊',ab:'陆',f:'吴',c:'#2a6fb5',iq:96,p:3e4,s:'字伯言，东吴大都督，书生出身。夷陵之战中，他一把大火烧了刘备七百里连营。',
+ sch:{n:'火烧连营',cd:10,t:'burn',k:4,d:l=>'每10秒大火连营，伤害 全队攻击×'+(4+0.5*l)+'（对首领×1.5）'},fm:{n:'长蛇阵',t:'iron',k:.1,d:l=>'战斗铁矿收益 +'+l*10+'%'}},
+{id:'zhouyu',n:'周瑜',ab:'周',f:'吴',c:'#2a6fb5',iq:96,p:3e6,s:'字公瑾，东吴大都督，赤壁之战用火攻大破曹军，精通音律。',
+ sch:{n:'火烧赤壁',cd:8,t:'burn',k:5,d:l=>'每8秒放火，伤害 全队攻击×'+(5+0.5*l)+'（对首领×1.5）'},fm:{n:'鱼丽阵',t:'gold',k:.08,d:l=>'战斗金币收益 +'+l*8+'%'}},
+{id:'simayi',n:'司马懿',ab:'懿',f:'魏',c:'#6a5acd',iq:97,p:2e8,s:'字仲达，魏国重臣，擅长谋略和忍耐。诸葛亮多次北伐，都被他坚守不出拖垮了。',
+ sch:{n:'空城计',cd:12,t:'delay',k:0,d:l=>'每12秒拖延敌人：首领战倒计时 +'+(2+0.5*l)+' 秒（普通战斗造成 攻击×2 伤害）'},fm:{n:'鹤翼阵',t:'boss',k:2,d:l=>'挑战首领的时间 +'+l*2+' 秒'}},
+{id:'pangtong',n:'庞统',ab:'统',f:'蜀',c:'#2e9e4f',iq:98,p:1e10,s:'字士元，号凤雏，与卧龙诸葛亮齐名。赤壁之战中，他献上“连环计”，让曹军战船都连在了一起。',
+ sch:{n:'连环计',cd:9,t:'chain',k:0,d:l=>'每9秒连环三击，每击伤害 全队攻击×'+(0.8+0.1*l).toFixed(1)},fm:{n:'锋矢阵',t:'ult',k:.15,d:l=>'觉醒绝技伤害 +'+l*15+'%'}},
+{id:'guojia',n:'郭嘉',ab:'嘉',f:'魏',c:'#6a5acd',iq:98,p:4e11,s:'字奉孝，曹操最爱的谋士，料事如神。官渡之战前，他提出“十胜十败”论，坚定了曹操的信心。',
+ sch:{n:'遗计',cd:10,t:'coin',k:0,d:l=>'每10秒献计得金币，相当于 '+(5+2*l)+' 个敌人的金币'},fm:{n:'奇策阵',t:'crit',k:.02,d:l=>'暴击率 +'+l*2+'%'}},
+{id:'zhuge',n:'诸葛亮',ab:'诸',f:'蜀',c:'#2e9e4f',iq:100,p:2e13,s:'字孔明，号卧龙。草船借箭、空城计、借东风，都是他的智慧。手持羽扇，运筹帷幄。',
+ sch:{n:'借东风',cd:15,t:'wind',k:0,d:l=>'每15秒借来东风，6秒内全队攻击 ×'+(1.3+0.07*l).toFixed(2)},fm:{n:'八卦阵',t:'atk',k:.08,d:l=>'全体武将攻击 +'+l*8+'%'}}
+];
+function who(id){return H(id)||ADV.find(a=>a.id==id)}
+function advFm(t){let v=0;ADV.forEach(a=>{const st=S.adv&&S.adv[a.id];if(st&&a.fm.t==t)v+=st.fm*a.fm.k});return v}
+function advCap(){return Math.min(10,2*bl('academy'))}
+function advCost(l){return Math.ceil(8*Math.pow(1.6,l))}
+function advTick(dt){if(E.wind>0)E.wind-=dt;E.at=E.at||{};ADV.forEach(a=>{const st=S.adv[a.id];if(!st||!st.sc)return;E.at[a.id]=(E.at[a.id]||0)+dt;if(E.at[a.id]<a.sch.cd)return;E.at[a.id]=0;castScheme(a,st.sc)})}
+function castScheme(a,l){const t=a.sch.t,d=dps();sfx('ult');
+ if(t=='burn')damage(d*(a.sch.k+0.5*l)*(E.boss?1.5:1),true,'#ff9a3c','🔥'+a.sch.n);
+ else if(t=='chain'){for(let i=0;i<3;i++)setTimeout(()=>{if(E.hp>0)damage(d*(0.8+0.1*l),true,'#c58cff',i==0?'⛓'+a.sch.n:'')},i*250)}
+ else if(t=='coin'){const g=mgold(S.stage)*(5+2*l);S.gold+=g;fl('💰'+a.sch.n+' +'+fmt(g),60,90,'#ffe08a','ult')}
+ else if(t=='delay'){if(E.boss){E.time+=2+0.5*l;fl('🏯'+a.sch.n+' 时间+'+(2+0.5*l)+'秒',40,90,'#9be7ff','ult')}else damage(d*2,true,'#9be7ff','🏯'+a.sch.n)}
+ else if(t=='wind'){E.wind=6;fl('🌬'+a.sch.n+'！',60,90,'#9be7ff','ult')}}
+function advRecruit(id){const a=ADV.find(x=>x.id==id);if(S.adv[id]||S.gold<a.p)return;S.gold-=a.p;S.adv[id]={sc:0,fm:0};sfx('recruit');updBond();render();modal(`<h3>🎉 军师${a.n}加入！</h3><p>${a.s}</p><p>去升级计谋和阵法吧，需要📜竹简（书院产出）。</p><button class="btn" onclick="closeM()">欢迎！</button>`)}
+function advUp(id,w){const st=S.adv[id];if(!st)return;const l=st[w];if(l>=10)return;if(l>=advCap())return toast('先去大本营升级书院！');const c=advCost(l);if(S.base.res.scroll<c)return toast('竹简不够，去大本营多造点书院！');S.base.res.scroll-=c;st[w]=l+1;sfx('up');render()}
+function advStory(id){const a=ADV.find(x=>x.id==id);modal(`<h3>${a.n}（${a.f}）智力 ${a.iq}</h3><p>${a.s}</p><button class="btn" onclick="closeM()">关闭</button>`)}
+function advHTML(){let h=`<div class="small" style="margin:4px">军师（文官）不上阵，但会用<b>计谋</b>定时辅助战斗，用<b>阵法</b>增强全队。招募后用📜竹简学习和升级，全部自动生效。军师按智力从低到高排列。</div><div class="card" style="display:block"><b>📜 竹简 <span id="a_scroll"></span></b>　书院 Lv.${bl('academy')}，技能最高 Lv.${advCap()}</div>`;
+ ADV.forEach(a=>{const st=S.adv[a.id];
+  if(!st){h+=`<div class="card locked"><div class="unit" style="background:${a.c}" onclick="advStory('${a.id}')">${ab(a)}</div><div class="info"><b>${a.n}</b> <span class="small">${a.f}　智力 ${a.iq}</span><br><span class="small">计谋「${a.sch.n}」＋阵法「${a.fm.n}」</span></div><button class="btn" id="ar_${a.id}" onclick="advRecruit('${a.id}')">招募<br>💰${fmt(a.p)}</button></div>`;return}
+  const row=(w,nm,ic,o)=>{const l=st[w];return `<div style="margin-top:4px">${ic} ${nm}「${o.n}」<b>Lv.${l}/10</b><br><span class="small">${l?o.d(l):'还没学会：'+o.d(1)}</span></div>`};
+  h+=`<div class="card ${st.sc&&st.fm?'on':''}"><div class="unit" style="background:${a.c}" onclick="advStory('${a.id}')">${ab(a)}</div><div class="info"><b>${a.n}</b> <span class="small">${a.f}　智力 ${a.iq}</span>${row('sc','计谋','🧠',a.sch)}${row('fm','阵法','🛡',a.fm)}</div><div class="col"><button class="btn" id="as_${a.id}" onclick="advUp('${a.id}','sc')">${st.sc?'升级':'学习'}计谋<br><span class="cost">📜${st.sc>=10?'满':advCost(st.sc)}</span></button><button class="btn alt2" id="af_${a.id}" onclick="advUp('${a.id}','fm')">${st.fm?'升级':'学习'}阵法<br><span class="cost">📜${st.fm>=10?'满':advCost(st.fm)}</span></button></div></div>`});
+ return h}
+function advRefresh(){const e=$('a_scroll');if(e)e.textContent=fmt(S.base.res.scroll)+'/'+fmt(capRes());ADV.forEach(a=>{const st=S.adv[a.id];const r=$('ar_'+a.id);if(r)r.classList.toggle('off',S.gold<a.p);if(!st)return;[['as_','sc'],['af_','fm']].forEach(([pf,w])=>{const b=$(pf+a.id);if(b)b.classList.toggle('off',st[w]>=10||st[w]>=advCap()||S.base.res.scroll<advCost(st[w]))})})}
+// ===== 旧存档迁移（武将按武力重排）=====
+const MIGH={liubei:'liubei',guanyu:'sunquan',zhangfei:'caocao',zhaoyun:'xiahoudun',machao:'jiangwei',huangzhong:'zhangliao',caocao:'weiyan',lvbu:'ganning',xuchu:'taishici',dianwei:'huangzhong',zhangliao:'zhaoyun',xiahoudun:'sunce',sunce:'xuchu',taishici:'dianwei',ganning:'machao',sunquan:'guanyu',jiangwei:'zhangfei',weiyan:'lvbu'};
+const OLDW=['qinglong','bashe','shuanggu','longdan','yushan','qinggang','yitian','fangtian','huchi','shuangji','pozhen','bashi','yinlong','jinnang','baqiang','tiegong','fenshui','lieyan','ziwei','qilin','zhenyue','fengyu'];
+function migrate(){if(S.ver>=2)return;const H2={},aw={},ADVID=['zhuge','zhouyu','simayi','guojia','luxun','pangtong'];
+ for(const id in S.heroes){if(ADVID.includes(id)){const l=Math.min(5,1+Math.floor(S.heroes[id]/5));S.adv[id]={sc:l,fm:l}}else if(MIGH[id])H2[MIGH[id]]=S.heroes[id]}
+ for(const id in S.awake)if(MIGH[id]&&S.awake[id])aw[MIGH[id]]=true;
+ let team=(S.team||[]).map(i=>MIGH[i]).filter(Boolean);
+ const W2={};OLDW.forEach((o,j)=>{if(S.weapons[o]&&WEAPONS[j])W2[WEAPONS[j].id]=S.weapons[o]});
+ const eq={};for(const h in S.equip){const nh=MIGH[h],o=OLDW.indexOf(S.equip[h]);if(nh&&o>=0&&WEAPONS[o])eq[nh]=WEAPONS[o].id}
+ S.heroes=H2;S.awake=aw;S.team=team.length?team:['liubei'];S.weapons=W2;S.equip=eq;S.ver=2;if(!S.heroes.liubei)S.heroes.liubei=1;
+ setTimeout(()=>modal('<h3>📢 武将大调整</h3><p>武将和兵器已经按<b>史实武力</b>重新排列：吕布、张飞、关羽最强。你原来的进度、等级都保留了，只是位置上换成了新的武将。</p><p>诸葛亮、周瑜等<b>文官</b>现在是<b>军师</b>，在新的「军师」页，不上阵，但能学习计谋和阵法辅助全军！</p><button class="btn" onclick="closeM()">知道了</button>'),900)}
 const AREAS=['黄巾之乱','虎牢关','宛城之战','官渡之战','长坂坡','赤壁之战','合肥之战','定军山','荆州之战','夷陵之战','南征孟获','北伐祁山','五丈原','灭蜀之战','三国归晋','无尽乱世'];
 const BOSSES=['张角','华雄','张绣','颜良文丑','曹纯','蔡瑁张允','张辽','夏侯渊','吕蒙','陆逊','孟获','曹真','司马懿','邓艾','司马炎','乱世魔王'];
 const MOBS=['黄巾兵','董卓军','张绣军','袁绍军','虎豹骑','水军','魏军','魏军弓手','吴军','蜀军','南蛮兵','魏军','魏军精锐','魏军','晋军','乱军'];
@@ -182,19 +241,19 @@ const BG=['#7c6b2a,#3d3414','#5a4a4a,#241818','#6a4a2a,#2a1a0e','#3a5a3a,#162816
 const MV=['猛攻','格挡','奇袭'],MI=['⚔️','🛡️','💨'];
 const $=id=>document.getElementById(id);
 let S;
-function def(){return{gold:0,iron:0,stage:1,kills:0,hold:false,heroes:{liubei:1},team:['liubei'],weapons:{},equip:{},awake:{},base:{lv:{hq:1},res:{food:40,wood:40,stone:0,scroll:0},tech:{}},t:Date.now(),play:0}}
-function load(){try{S=Object.assign(def(),JSON.parse(localStorage.getItem('sg_v1'))||{})}catch(e){S=def()}}
+function def(){return{gold:0,iron:0,stage:1,kills:0,hold:false,heroes:{liubei:1},team:['liubei'],weapons:{},equip:{},awake:{},adv:{},ver:2,base:{lv:{hq:1},res:{food:40,wood:40,stone:0,scroll:0},tech:{}},t:Date.now(),play:0}}
+function load(){try{const o=JSON.parse(localStorage.getItem('sg_v1'))||{};S=Object.assign(def(),o);if(o.heroes&&!o.ver)S.ver=1}catch(e){S=def()}}
 function save(){S.t=Date.now();localStorage.setItem('sg_v1',JSON.stringify(S))}
 function fmt(n){n=Math.floor(n);if(n<1e4)return''+n;const u=['','万','亿','兆','京','垓','秭'];let i=0,x=n;while(x>=1e4&&i<6){x/=1e4;i++}return(x>=100?x.toFixed(0):x.toFixed(1))+u[i]}
 function H(id){return HEROES.find(h=>h.id==id)}
 function W(id){return WEAPONS.find(w=>w.id==id)}
 
 // ===== 羁绊 =====
-function activeBonds(){return BONDS.filter(b=>b.m.filter(i=>S.team.includes(i)).length>=b.need)}
-function bondPct(id){return activeBonds().filter(b=>b.m.includes(id)).reduce((s,b)=>s+b.pct,0)}
+function activeBonds(){return BONDS.filter(b=>b.m.filter(i=>S.team.includes(i)||(S.adv&&S.adv[i])).length>=b.need)}
+function bondPct(id){return activeBonds().filter(b=>b.m.includes(id)||b.all).reduce((s,b)=>s+b.pct,0)}
 // ===== 战斗数值 =====
 function atk(id){const h=H(id),lv=S.heroes[id];let a=h.a*Math.pow(1.09,lv-1);const wid=S.equip[id];if(wid&&S.weapons[wid]){const w=W(wid);a*=1+0.5*S.weapons[wid]*(w.fit==id?2:1)}
- if(S.awake[id])a*=3;a*=1+bondPct(id);a*=1+0.15*tl('forge');return a}
+ if(S.awake[id])a*=3;a*=1+bondPct(id);a*=1+0.15*tl('forge');a*=1+advFm('atk');if(E.wind>0)a*=1.3+0.07*((S.adv.zhuge||{}).sc||0);return a}
 function dps(){return S.team.reduce((s,i)=>s+atk(i),0)}
 function isBoss(st){return st%10==0}
 function area(st){return Math.min(Math.floor((st-1)/10),15)}
@@ -315,7 +374,7 @@ function startAudio(){if(!ac())return;if(musicOn)startBgm()}
 
 // ===== 战斗 =====
 let E={hp:1,max:1,boss:false,time:0,cd:{},cnt:{}};
-function spawn(){const st=S.stage,b=isBoss(st);E.boss=b;E.max=E.hp=mhp(st);E.time=b?30+3*tl('bosstime'):0;
+function spawn(){const st=S.stage,b=isBoss(st);E.boss=b;E.max=E.hp=mhp(st);E.time=b?30+3*tl('bosstime')+advFm('boss'):0;
  const e=$('enemy');e.className=b?'boss':'';e.textContent=b?'👹':'🪖';
  $('ename').textContent=(b?'首领 '+BOSSES[area(st)]:MOBS[area(st)])+'　第'+st+'关';
  $('stageName').textContent=AREAS[area(st)]+'·第'+st+'关'+(S.hold?'（挑战前先变强！）':'');
@@ -327,20 +386,20 @@ function updBond(){const a=activeBonds();$('bondBar').textContent=a.length?'🔗
 function fl(txt,x,y,col,cls){const f=document.createElement('div');f.className='fl '+(cls||'');f.textContent=txt;f.style.left=x+'px';f.style.top=y+'px';f.style.color=col||'#fff';$('scene').appendChild(f);setTimeout(()=>f.remove(),900)}
 function enemyPos(){const r=$('enemy').getBoundingClientRect(),s=$('scene').getBoundingClientRect();return[Math.max(4,r.left-s.left+r.width/2-50+Math.random()*30),r.top-s.top+10+Math.random()*30]}
 function damage(d,crit,col,label){E.hp-=d;const p=enemyPos();fl((label?label+' ':'')+(crit&&!label?'暴击 ':'')+fmt(d),p[0],p[1],col||(crit?'#ffd23f':'#fff'),label?'ult':'');const e=$('enemy');e.classList.add('hurt');setTimeout(()=>e.classList.remove('hurt'),80);if(E.hp<=0)kill()}
-function kill(){const st=S.stage,b=isBoss(st);S.gold+=mgold(st)*(1+0.2*tl('trade'));S.iron+=Math.ceil(st/4)*(b?5:1)*0.2>=1?Math.ceil(st/4)*(b?5:1)*0.2:0.2;
- S.iron=Math.round(S.iron*10)/10;sfx('coin');
+function kill(){const st=S.stage,b=isBoss(st);S.gold+=mgold(st)*(1+0.2*tl('trade')+advFm('gold'));S.iron+=Math.ceil(st/4)*(b?5:1)*0.2>=1?Math.ceil(st/4)*(b?5:1)*0.2:0.2;
+ S.iron+=advFm('iron')*Math.ceil(st/4)*0.2*(b?5:1);S.iron=Math.round(S.iron*10)/10;sfx('coin');
  if(b){const idx=Math.floor(st/10)-1,w=WEAPONS[idx];if(w&&!S.weapons[w.id]){S.weapons[w.id]=1;showWeapon(w)}else{sfx('win');toast('🎉 击败首领！获得铁矿 +'+(Math.ceil(st/4)))}}
  S.kills++;
  if(b||S.kills>=5){S.kills=0;if(b){S.stage++;S.hold=false}else{if(isBoss(S.stage+1)&&S.hold){}else{S.stage++}}}
- spawn();if(tab!=4)render()}
+ spawn();if(tab!=4&&tab!=5)render()}
 function showWeapon(w){const f=H(w.fit);sfx('weapon');modal(`<h3>🎁 获得新兵器！</h3><b style="font-size:20px">${w.n}</b><p>${w.s}</p><p>专属武将：<b>${f.n}</b>（装备后威力翻倍！）</p><button class="btn" onclick="closeM()">太棒了</button>`)}
 function tick(){
- const dt=0.1;produce(dt);if(duelOpen())return;autoDrum(dt);
+ const dt=0.1;produce(dt);if(duelOpen())return;autoDrum(dt);advTick(dt);
  if(E.boss){E.time-=dt;$('timer').textContent='⏱ '+Math.ceil(E.time)+' 秒';if(E.time<=0){toast('首领太强了，先变强再来！');sfx('fail');S.stage--;S.kills=0;S.hold=true;spawn();render();return}}else $('timer').textContent='击败敌人：'+S.kills+'/5';
  S.team.forEach(id=>{E.cd[id]=(E.cd[id]||Math.random())-dt;if(E.cd[id]<=0){E.cd[id]=1;const u=$('u_'+id);if(u){u.classList.add('hit');setTimeout(()=>u.classList.remove('hit'),130)}
   E.cnt[id]=(E.cnt[id]||0)+1;
-  if(S.awake[id]&&E.cnt[id]%4==0){sfx('ult');damage(atk(id)*(4+0.5*tl('ultdmg')),true,'#ffd23f','💥'+H(id).sk)}
-  else{const crit=Math.random()<0.15+0.03*tl('strategy');sfx(crit?'crit':'hit');damage(atk(id)*(crit?2:1),crit)}}});
+  if(S.awake[id]&&E.cnt[id]%4==0){sfx('ult');damage(atk(id)*(4+0.5*tl('ultdmg'))*(1+advFm('ult')),true,'#ffd23f','💥'+H(id).sk)}
+  else{const crit=Math.random()<0.15+0.03*tl('strategy')+advFm('crit');sfx(crit?'crit':'hit');damage(atk(id)*(crit?2:1),crit)}}});
  $('ehp').style.width=Math.max(0,E.hp/E.max*100)+'%';
  refresh()}
 function grantMissing(){let n=0;WEAPONS.forEach((w,i)=>{if(!S.weapons[w.id]&&S.stage>(i+1)*10){S.weapons[w.id]=1;n++}});if(n)setTimeout(()=>toast('🎁 补发了 '+n+' 件之前错过的兵器！'),600)}
@@ -385,15 +444,16 @@ function render(){const p=$('panel');let h='';
   else if(st=='lv'){b='<button class="btn off">Lv.'+d.req+'</button>';desc='需要'+(d.need?'三人':hh.n)+'升到 Lv.'+d.req}
   else{b=`<button class="btn red" onclick="duelStart('${d.id}')">挑战！</button>`;desc='可以挑战了！'}
   h+=`<div class="card ${st=='done'?'on':st=='ok'?'':'locked'}"><div class="unit" style="background:${hh.c}">${ab(hh)}</div><div class="info"><b>${d.t}</b><br>${hh.n} VS ${d.o}<br><span class="small">${desc}</span></div>${b}</div>`})}
- else if(tab==3){h+='<div class="small" style="margin:4px">有故事的武将<b>同时出战</b>，会触发羁绊，攻击力提升！（出战人数有限，搭配很重要）</div>';const act=activeBonds().map(b=>b.id);BONDS.forEach(b=>{const on=act.includes(b.id);
-  const mem=b.m.map(i=>`<span style="${S.heroes[i]?'':'opacity:.5'}${S.team.includes(i)?';color:#ffe08a;font-weight:bold':''}">${H(i).n}</span>`).join('、');
-  h+=`<div class="card ${on?'on':''}"><div class="unit" style="background:#8b5a2b;font-size:24px">🔗</div><div class="info"><b>${b.n}</b> ${on?'<span class="tag">生效中</span>':''}<br>${mem}${b.need<b.m.length?'（任意'+b.need+'位）':''}<br>效果：相关武将攻击 <b>+${Math.round(b.pct*100)}%</b><br><span class="small">${b.s}</span></div></div>`})}
- else if(tab==4)h=baseHTML();
- else h=`<div class="card" style="display:block;line-height:1.7"><b>怎么玩？</b><br>① 武将自动战斗，打赢得💰金币和⚒️铁矿<br>② 用金币招募、升级武将，最多3人同时出战<br>③ 每10关有首领，30秒内打败它！打不过就先变强再点“挑战首领”<br>④ 击败首领得兵器，用铁矿强化。专属武将装备威力翻倍<br>⑤ <b>单挑</b>：武将升到指定等级，挑战名场面，赢了就觉醒<br>⑥ <b>羁绊</b>：有关系的武将一起出战有加成<br>⑦ 点击战场可以擂战鼓造成额外伤害<br>⑧ 关掉游戏军队继续出征，最多算8小时<br>⑨ 右上角可以关闭音乐🎵和音效🔊<br>⑩ <b>大本营</b>：建造建筑产出资源，用竹简研究科技，增强战斗（和战斗互不影响，挂机也能发展）<br><br><button class="btn" onclick="resetAll()">重新开始</button></div>`;
+ else if(tab==3){h+='<div class="small" style="margin:4px">有故事的武将<b>同时出战</b>，会触发羁绊，攻击力提升！（出战人数有限，搭配很重要；军师只要招募了，也算在羁绊里）</div>';const act=activeBonds().map(b=>b.id);BONDS.forEach(b=>{const on=act.includes(b.id);
+  const mem=b.m.map(i=>`<span style="${S.heroes[i]||S.adv[i]?'':'opacity:.5'}${S.team.includes(i)||S.adv[i]?';color:#ffe08a;font-weight:bold':''}">${who(i).n}${ADV.some(a=>a.id==i)?'(军师)':''}</span>`).join('、');
+  h+=`<div class="card ${on?'on':''}"><div class="unit" style="background:#8b5a2b;font-size:24px">🔗</div><div class="info"><b>${b.n}</b> ${on?'<span class="tag">生效中</span>':''}<br>${mem}${b.need<b.m.length?'（任意'+b.need+'位）':''}<br>效果：${b.all?'全队':'相关武将'}攻击 <b>+${Math.round(b.pct*100)}%</b><br><span class="small">${b.s}</span></div></div>`})}
+ else if(tab==4)h=advHTML();
+ else if(tab==5)h=baseHTML();
+ else h=`<div class="card" style="display:block;line-height:1.7"><b>怎么玩？</b><br>① 武将自动战斗，打赢得💰金币和⚒️铁矿<br>② 用金币招募、升级武将，最多3人同时出战<br>③ 每10关有首领，30秒内打败它！打不过就先变强再点“挑战首领”<br>④ 击败首领得兵器，用铁矿强化。专属武将装备威力翻倍<br>⑤ <b>单挑</b>：武将升到指定等级，挑战名场面，赢了就觉醒<br>⑥ <b>羁绊</b>：有关系的武将一起出战有加成<br>⑦ 点击战场可以擂战鼓造成额外伤害<br>⑧ 关掉游戏军队继续出征，最多算8小时<br>⑨ 右上角可以关闭音乐🎵和音效🔊<br>⑩ <b>军师</b>：文官不上阵，用竹简学习计谋和阵法，辅助全军<br>⑪ <b>大本营</b>：建造建筑产出资源，用竹简研究科技，增强战斗（和战斗互不影响，挂机也能发展）<br><br><button class="btn" onclick="resetAll()">重新开始</button></div>`;
  const sc=p.scrollTop;p.innerHTML=h;p.scrollTop=sc;document.querySelectorAll('#tabs div').forEach((d,i)=>d.className=i==tab?'on':'');refresh()}
 function refresh(){$('gold').textContent=fmt(S.gold);$('iron').textContent=fmt(S.iron);$('dps').textContent=fmt(dps());
  HEROES.forEach(x=>{const b=$('up_'+x.id);if(b)b.classList.toggle('off',S.gold<heroCost(x.id));const r=$('rc_'+x.id);if(r)r.classList.toggle('off',S.gold<x.p);const a=$('atk_'+x.id);if(a)a.textContent=fmt(atk(x.id))});
- WEAPONS.forEach(w=>{const b=$('wu_'+w.id);if(b)b.classList.toggle('off',S.iron<wCost(w.id))});if(tab==4)baseRefresh()}
+ WEAPONS.forEach(w=>{const b=$('wu_'+w.id);if(b)b.classList.toggle('off',S.iron<wCost(w.id))});if(tab==4)advRefresh();if(tab==5)baseRefresh()}
 function upHero(id){const c=heroCost(id);if(S.gold<c)return;S.gold-=c;S.heroes[id]++;sfx('up');render()}
 function recruit(id){const h=H(id);if(S.gold<h.p)return;S.gold-=h.p;S.heroes[id]=1;if(S.team.length<maxTeam())S.team.push(id);sfx('recruit');renderHeroes();render();modal(`<h3>🎉 ${h.n}加入！</h3><p>${h.s}</p><button class="btn" onclick="closeM()">欢迎！</button>`)}
 function toggleTeam(id){const i=S.team.indexOf(id);if(i>=0){if(S.team.length>1)S.team.splice(i,1);else return toast('至少要有1位武将出战')}else{if(S.team.length>=maxTeam())return toast('最多'+maxTeam()+'人出战，先让别人下阵');S.team.push(id)}renderHeroes();render()}
@@ -408,11 +468,11 @@ function resetAll(){if(confirm('确定清空全部进度重新开始吗？')){lo
 
 $('scene').addEventListener('click',e=>{if(e.target.id=='bossBtn'||D)return;drumHit(false)})
 $('bossBtn').onclick=()=>{S.hold=false;S.stage++;S.kills=0;spawn();render()};
-['t0','t1','t2','t3','t4','t5'].forEach((id,i)=>$(id).onclick=()=>{tab=i;render()});
+['t0','t1','t2','t3','t4','t5','t6'].forEach((id,i)=>$(id).onclick=()=>{tab=i;render()});
 $('musBtn').onclick=()=>{musicOn=!musicOn;localStorage.setItem('sg_mus',musicOn?'1':'0');if(musicOn)startBgm();else stopBgm();updAudioBtn()};
 $('sfxBtn').onclick=()=>{sfxOn=!sfxOn;localStorage.setItem('sg_sfx',sfxOn?'1':'0');updAudioBtn()};
 document.addEventListener('pointerdown',e=>{startAudio();if(e.target.closest&&e.target.closest('.btn,#tabs div,.ic'))sfx('click')});
-load();grantMissing();offline();renderHeroes();spawn();render();updAudioBtn();
+load();migrate();grantMissing();offline();renderHeroes();spawn();render();updAudioBtn();
 setInterval(tick,100);
 setInterval(save,5000);
 setInterval(()=>modal('<h3>😊 休息一下吧</h3><p>已经玩了30分钟啦！起来活动活动，看看远处，喝口水。军队会替你继续出征的！</p><button class="btn" onclick="closeM()">好的</button>'),30*60*1000);
