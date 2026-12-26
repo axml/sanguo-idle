@@ -642,12 +642,14 @@ button{font-family:inherit;cursor:pointer}
 .btn.alt{background:linear-gradient(180deg,#59a563,#316e3a);color:#fff;border-color:#88d693;margin-top:4px;box-shadow:0 2px 0 #1b4221}
 .btn.alt2{background:linear-gradient(180deg,#448dc2,#23567d);color:#fff;border-color:#7ac2f5;margin-top:4px;box-shadow:0 2px 0 #133147}
 .btn.red{background:linear-gradient(180deg,#e04b35,#9c2217);color:#fff;border-color:#ff9b87;box-shadow:0 2px 0 #59110a}
+.btn.temper{background:linear-gradient(180deg,#ff8c2e,#b83412);color:#fff7d6;border-color:#ffd77d;box-shadow:0 2px 0 #5c1805,0 0 10px rgba(255,140,40,.42)}
+.btn.temper.off{background:linear-gradient(180deg,#524334,#3b3026);color:#a89b86;border-color:#685644;box-shadow:none}
 .btn.sm{padding:5px 8px;min-height:32px;min-width:66px;font-size:12px}
 .col{display:flex;flex-direction:column;flex:none}
 .cost{font-size:11px;display:inline-flex;align-items:center;justify-content:center;gap:3px;flex-wrap:wrap}
 .bad{color:#ff8f82;font-weight:700}
 
-/* 兵器匣 */
+/* 兵器匣与淬火阶位光环 */
 .wbox{
   position:relative;
   width:60px;height:60px;
@@ -660,7 +662,46 @@ button{font-family:inherit;cursor:pointer}
 }
 .wbox.locked{filter:grayscale(1) brightness(.5)}
 .wbox svg{width:54px;height:54px}
-.wbox .w-own{position:absolute;right:-5px;bottom:-5px;z-index:4}
+.wbox .w-own,.mbox .w-own{position:absolute;right:-5px;bottom:-5px;z-index:4}
+.mbox .w-own2{position:absolute;left:-5px;bottom:-5px;z-index:4}
+.wbox.tier-0{border-color:#a59c90;background:radial-gradient(circle at 50% 45%,#4b433b,#211a14)}
+.wbox.tier-1{border-color:#5bd48a;background:radial-gradient(circle at 50% 45%,#28593d,#11261a);box-shadow:0 0 10px rgba(80,210,130,.38),inset 0 2px 8px rgba(0,0,0,.5)}
+.wbox.tier-2{border-color:#5db8ff;background:radial-gradient(circle at 50% 45%,#224e7a,#0f2036);box-shadow:0 0 12px rgba(93,184,255,.45),inset 0 2px 8px rgba(0,0,0,.5)}
+.wbox.tier-3{border-color:#c280ff;background:radial-gradient(circle at 50% 45%,#4d2678,#1f0d36);box-shadow:0 0 14px rgba(194,128,255,.52),inset 0 2px 8px rgba(0,0,0,.5)}
+.wbox.tier-4{border-color:#ffe478;background:radial-gradient(circle at 50% 45%,#7a4e10,#2b1704);animation:tierLegend 2.1s ease-in-out infinite alternate}
+@keyframes tierLegend{
+  from{box-shadow:0 0 10px rgba(255,212,72,.58),inset 0 0 10px rgba(255,220,100,.28)}
+  to{box-shadow:0 0 22px rgba(255,215,72,.95),0 0 6px #fff2a8,inset 0 0 14px rgba(255,235,140,.5)}
+}
+.wbox.temper-pop{animation:temperPop .55s ease-out}
+@keyframes temperPop{
+  0%{transform:scale(1)}
+  35%{transform:scale(1.26);box-shadow:0 0 26px 8px #ffcf5c}
+  100%{transform:scale(1)}
+}
+.ttag-0{background:linear-gradient(180deg,#d8d1c7,#9e9588);color:#261f18}
+.ttag-1{background:linear-gradient(180deg,#7cf0a7,#2ca35c);color:#052612}
+.ttag-2{background:linear-gradient(180deg,#88ceff,#2c7cc9);color:#061e38}
+.ttag-3{background:linear-gradient(180deg,#dfaaff,#8a3ed6);color:#22083d}
+.ttag-4{background:linear-gradient(180deg,#fff3a6,#e09a16);color:#3a1d00;box-shadow:0 0 8px rgba(255,215,72,.55)}
+
+/* 名马匣 */
+.mbox{
+  position:relative;
+  width:62px;height:62px;
+  border-radius:14px;
+  flex:none;
+  background:radial-gradient(circle at 50% 42%,#573920,#21130b);
+  border:2px solid #c29140;
+  box-shadow:0 2px 8px rgba(0,0,0,.45),inset 0 2px 8px rgba(255,220,140,.14);
+  display:flex;align-items:center;justify-content:center;
+}
+.mbox.locked{filter:grayscale(1) brightness(.5);border-color:#5a4d3f}
+.mbox.is-legend{border-color:#ffdf66;background:radial-gradient(circle at 50% 42%,#7d2412,#2b0a06);animation:tierLegend 2.1s ease-in-out infinite alternate}
+.mbox svg{width:56px;height:56px;display:block}
+.eq-sub{margin:4px 0 8px}
+.eq-sub .btn{padding:6px 6px;min-height:44px;line-height:1.15}
+.eq-cur{font-size:10px;font-weight:600;opacity:.85;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 
 /* 羁绊头像横排 */
 .bond-mem{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
@@ -886,7 +927,60 @@ button{font-family:inherit;cursor:pointer}
 .duel-side{display:flex;flex-direction:column;align-items:center;gap:4px;width:42%;text-align:center}
 .duel-vs{font-family:var(--font-serif);font-size:26px;font-weight:900;color:var(--gold-bright);text-shadow:0 2px 6px #000}
 .hearts{font-size:14px;letter-spacing:1px;min-height:18px}
-.mv{display:flex;gap:8px;margin:10px 0}
+.duel-side.telegraphing .av{
+  border-color:#ff5b36;
+  box-shadow:0 0 0 2px #ffcf5c,0 0 20px rgba(255,95,45,.92);
+  animation:teleGlow .85s ease-in-out infinite alternate;
+}
+@keyframes teleGlow{
+  from{transform:scale(1);box-shadow:0 0 0 2px #ffcf5c,0 0 12px rgba(255,80,35,.75)}
+  to{transform:scale(1.06);box-shadow:0 0 0 3px #fff0a8,0 0 24px rgba(255,110,45,1)}
+}
+.duel-tele{
+  background:linear-gradient(180deg,rgba(166,42,18,.94),rgba(98,20,10,.94));
+  border:1.5px solid #ffd46a;
+  border-radius:10px;
+  padding:7px 10px;
+  margin:6px 0;
+  text-align:center;
+  font-size:13px;
+  font-weight:800;
+  color:#fff2bd;
+  box-shadow:0 0 12px rgba(255,120,40,.45);
+  animation:telePulse 1s ease-in-out infinite alternate;
+}
+.duel-tele-sub{font-size:11px;font-weight:700;color:#ffe28a;margin-top:2px}
+@keyframes telePulse{from{border-color:#ffbe4f}to{border-color:#fff5b8;box-shadow:0 0 18px rgba(255,180,60,.8)}}
+.duel-counter-tag{
+  display:inline-block;
+  margin-top:3px;
+  padding:2px 10px;
+  border-radius:999px;
+  background:linear-gradient(180deg,#ffea7a,#e09212);
+  color:#381900;
+  font-weight:900;
+  font-size:14px;
+  box-shadow:0 0 14px rgba(255,212,72,.85);
+}
+.duel-side.lunge-r{animation:lungeR .34s ease-out}
+.duel-side.lunge-l{animation:lungeL .34s ease-out}
+.duel-side.hit-heavy{animation:hitHeavy .42s ease-out}
+.duel-side.hit-light{animation:hitLight .3s ease-out}
+@keyframes lungeR{0%{transform:translateX(0)}35%{transform:translateX(22px) scale(1.08)}100%{transform:translateX(0)}}
+@keyframes lungeL{0%{transform:translateX(0)}35%{transform:translateX(-22px) scale(1.08)}100%{transform:translateX(0)}}
+@keyframes hitHeavy{
+  0%{transform:translateX(0) scale(1);filter:brightness(1)}
+  20%{transform:translateX(12px) scale(.9);filter:brightness(2) drop-shadow(0 0 16px #ffe066)}
+  45%{transform:translateX(-8px) scale(.95)}
+  70%{transform:translateX(6px)}
+  100%{transform:translateX(0) scale(1);filter:brightness(1)}
+}
+@keyframes hitLight{
+  0%{transform:translateX(0);filter:brightness(1)}
+  30%{transform:translateX(6px) scale(.94);filter:brightness(1.55)}
+  100%{transform:translateX(0);filter:brightness(1)}
+}
+.mv{display:flex;gap:8px;margin:8px 0 6px}
 .mv .btn{flex:1;font-size:15px;padding:12px 4px;min-width:0}
 .awake-card{
   text-align:center;padding:12px;border-radius:12px;

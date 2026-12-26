@@ -142,7 +142,7 @@ const $=id=>document.getElementById(id);
 const SG=()=>window.SGArt;
 let S;
 
-function def(){return{gold:0,iron:0,stage:1,kills:0,hold:false,heroes:{liubei:1},team:['liubei'],weapons:{},equip:{},awake:{},adv:{},ver:2,base:{lv:{hq:1},res:{food:40,wood:40,stone:0,scroll:0},tech:{}},t:Date.now(),play:0}}
+function def(){return{gold:0,iron:0,stage:1,kills:0,hold:false,heroes:{liubei:1},team:['liubei'],weapons:{},wTier:{},equip:{},mounts:{},mountEq:{},awake:{},adv:{},ver:2,base:{lv:{hq:1},res:{food:40,wood:40,stone:0,scroll:0},tech:{}},t:Date.now(),play:0}}
 function load(){
   try{
     const raw=localStorage.getItem('sg_v1');
@@ -152,7 +152,10 @@ function load(){
       S=Object.assign(d,o);
       S.heroes=Object.assign({},o.heroes||{liubei:1});
       S.weapons=Object.assign({},o.weapons||{});
+      S.wTier=Object.assign({},o.wTier||{});
       S.equip=Object.assign({},o.equip||{});
+      S.mounts=Object.assign({},o.mounts||{});
+      S.mountEq=Object.assign({},o.mountEq||{});
       S.awake=Object.assign({},o.awake||{});
       S.adv=Object.assign({},o.adv||{});
       const ob=o.base||{};
@@ -174,6 +177,140 @@ function H(id){return HEROES.find(h=>h.id==id)}
 function W(id){return WEAPONS.find(w=>w.id==id)}
 function who(id){return H(id)||ADV.find(a=>a.id==id)}
 
+// ===== 神兵淬火升阶 =====
+const W_TIER_NAME=['凡铁','精良','珍品','神品','传说'];
+const W_TIER_MUL=[1,1.35,1.85,2.6,3.8];
+const W_TIER_REQ=[5,10,15,20];
+const W_TIER_IRON=[120,600,1800,4500];
+const W_PERK_VAL={
+  critDmg:[0,.25,.55,.95,1.50],
+  bossDmg:[0,.20,.45,.80,1.30],
+  spd:[0,.12,.24,.38,.55],
+  crit:[0,.06,.12,.20,.30],
+  double:[0,.15,.28,.42,.60],
+  gold:[0,.15,.35,.60,1.00]
+};
+const W_PERK_MAP={
+  qinglong:'critDmg',huchi:'critDmg',bashi:'critDmg',zhenyue:'critDmg',
+  fangtian:'bossDmg',yitian:'bossDmg',pozhen:'bossDmg',
+  baodiao:'spd',tiegong:'spd',fenshui:'spd',shuangji:'spd',
+  longdan:'crit',qinggang:'crit',qilin:'crit',
+  bashe:'double',hutou:'double',baqiang:'double',
+  shuanggu:'gold',ziwei:'gold'
+};
+function wTier(wid){return Math.max(0,Math.min(4,(S.wTier&&S.wTier[wid])||0))}
+function wTemperCost(wid){
+  const t=wTier(wid);
+  if(t>=4)return Infinity;
+  return Math.ceil(W_TIER_IRON[t]*Math.max(.4,1-0.02*bl('workshop')));
+}
+function canTemperW(wid){
+  const lv=S.weapons[wid]||0,t=wTier(wid);
+  return lv>0&&t<4&&lv>=W_TIER_REQ[t]&&S.iron>=wTemperCost(wid);
+}
+function wPerkType(wid){return W_PERK_MAP[wid]||'critDmg'}
+function wPerkVal(wid,type){
+  if(!wid||!S.weapons[wid])return 0;
+  const pt=wPerkType(wid);
+  if(pt!==type)return 0;
+  return W_PERK_VAL[pt][wTier(wid)]||0;
+}
+function wPerkText(wid,tier){
+  const pt=wPerkType(wid),v=W_PERK_VAL[pt][tier]||0,pct=Math.round(v*100);
+  if(pt==='critDmg')return'暴击伤害 +'+pct+'%';
+  if(pt==='bossDmg')return'对首领伤害 +'+pct+'%';
+  if(pt==='spd')return'攻速 +'+pct+'%';
+  if(pt==='crit')return'暴击率 +'+pct+'%';
+  if(pt==='double')return'普攻连击 '+pct+'%';
+  return'杀敌金币 +'+pct+'%';
+}
+function temperW(id){
+  if(!canTemperW(id))return;
+  const w=W(id),t=wTier(id),c=wTemperCost(id);
+  S.iron=Math.round((S.iron-c)*10)/10;
+  S.wTier[id]=t+1;
+  sfx('temper');
+  render();
+  const wb=$('wb_'+id);
+  if(wb){wb.classList.remove('temper-pop');void wb.offsetWidth;wb.classList.add('temper-pop')}
+  if(t+1===4){
+    modal(`<h3>👑 传说神兵诞生！</h3><div style="display:flex;justify-content:center;margin:10px 0"><div class="wbox tier-4" style="width:94px;height:94px">${SG().weaponSVG(w.id)}</div></div><div style="text-align:center"><b style="font-size:19px;color:#ffe48a">${w.n}</b> <span class="tag ttag-4">传说</span></div><p style="text-align:center;margin:8px 0">兵器威力 ×<b>${W_TIER_MUL[4]}</b><br>特性觉醒：<b style="color:#85e8ae">${wPerkText(w.id,4)}</b></p><button class="btn" style="width:100%" onclick="closeM()">威震天下！</button>`);
+  }else{
+    toast('🔥 '+w.n+'淬火升阶为【'+W_TIER_NAME[t+1]+'】！特效强化！');
+  }
+}
+
+// ===== 名马坐骑系统 =====
+const MOUNT_MAX=20;
+const MOUNTS=[
+  {id:'kuaihang',n:'快航',st:15,fit:['sunquan'],atk:[.15,.05],spd:[.12,.015],ex:{t:'gold',v:.15,d:'金币+15%'},s:'逍遥津飞跃断桥，救下孙权脱离险境的江东宝马。'},
+  {id:'dilu',n:'的卢',st:25,fit:['liubei'],atk:[.20,.06],crit:[.06,.008],ex:{t:'gold',v:.25,d:'金币+25%'},s:'额头生有白斑，曾在檀溪一跃三丈，救主刘备脱险。'},
+  {id:'jueying',n:'绝影',st:45,fit:['caocao'],atk:[.25,.07],spd:[.20,.02],ex:{t:'crit',v:.08,d:'暴击+8%'},s:'奔跑如风，连影子都追不上！宛城之战拼死救曹操突围。'},
+  {id:'shalifei',n:'沙里飞',st:55,fit:['machao'],atk:[.30,.08],spd:[.18,.02],cdmg:[.25,.04],ex:{t:'cdmg',v:.30,d:'暴伤+30%'},s:'西凉神驹，奔行黄沙如飞鸟掠空，最契合锦马超冲阵。'},
+  {id:'wuzhui',n:'踏雪乌骓',st:75,fit:['zhangfei'],atk:[.45,.12],cdmg:[.30,.05],ex:{t:'boss',v:.20,d:'首领伤+20%'},s:'通体乌黑、四蹄雪白，气势如虹，陪伴猛将张飞驰骋疆场。'},
+  {id:'yushizi',n:'照夜玉狮子',st:85,fit:['zhaoyun'],atk:[.50,.12],spd:[.25,.025],crit:[.10,.01],ex:{t:'spd',v:.15,d:'攻速+15%'},s:'雪白神驹夜里生辉，载着赵云在长坂坡七进七出。'},
+  {id:'zhaohuang',n:'爪黄飞电',st:105,fit:['caocao'],atk:[.65,.15],spd:[.18,.02],cdmg:[.45,.06],ex:{t:'gold',v:.35,d:'金币+35%'},s:'曹操御用名驹，通体雪白、四蹄金黄，宛如闪电腾云。'},
+  {id:'chitu',n:'赤兔马',st:125,fit:['lvbu','guanyu'],atk:[.90,.20],spd:[.35,.03],crit:[.12,.012],cdmg:[.50,.08],ex:{t:'boss',v:.25,d:'首领伤+25%'},s:'“人中吕布，马中赤兔！”天下第一神驹，先后追随吕布与武圣关羽。'}
+];
+function M(id){return MOUNTS.find(m=>m.id==id)}
+function isMountFit(m,hid){return !!(m&&hid&&m.fit.includes(hid))}
+function mountOwner(mid){for(const hid in S.mountEq)if(S.mountEq[hid]===mid)return hid;return''}
+function mountStats(mid,hid){
+  const z={atk:0,spd:0,crit:0,cdmg:0,gold:0,boss:0,fit:false};
+  const m=M(mid),lv=(S.mounts&&S.mounts[mid])||0;
+  if(!m||!lv)return z;
+  const fit=isMountFit(m,hid),mul=fit?1.5:1;
+  const val=arr=>arr?(arr[0]+arr[1]*(lv-1))*mul:0;
+  z.atk=val(m.atk);z.spd=val(m.spd);z.crit=val(m.crit);z.cdmg=val(m.cdmg);z.fit=fit;
+  if(fit&&m.ex&&m.ex.t){z[m.ex.t]=(z[m.ex.t]||0)+m.ex.v}
+  return z;
+}
+function heroMountStats(hid){
+  const mid=S.mountEq&&S.mountEq[hid];
+  if(!mid||!S.mounts||!S.mounts[mid])return{atk:0,spd:0,crit:0,cdmg:0,gold:0,boss:0,fit:false};
+  return mountStats(mid,hid);
+}
+function mountStatSummary(m,lv,fit){
+  const mul=fit?1.5:1,p=arr=>Math.round((arr[0]+arr[1]*(lv-1))*mul*100);
+  const parts=[];
+  if(m.atk)parts.push('攻击+'+p(m.atk)+'%');
+  if(m.spd)parts.push('攻速+'+p(m.spd)+'%');
+  if(m.crit)parts.push('暴击+'+p(m.crit)+'%');
+  if(m.cdmg)parts.push('暴伤+'+p(m.cdmg)+'%');
+  if(fit&&m.ex)parts.push('共鸣'+m.ex.d);
+  return parts.join(' · ');
+}
+function mCostAt(id,lv){const m=M(id);return Math.ceil(mgold(m.st)*20*Math.pow(1.55,lv-1))}
+function mPlan(id,mode){
+  const lv=(S.mounts&&S.mounts[id])||0;
+  if(!lv||lv>=MOUNT_MAX)return{n:0,cost:Infinity,ok:false};
+  const rem=MOUNT_MAX-lv;
+  if(mode===1){const c=mCostAt(id,lv);return{n:1,cost:c,ok:S.gold>=c}}
+  if(mode===10){
+    const step=Math.min(10,rem);
+    let sum=0;
+    for(let i=0;i<step;i++){const c=mCostAt(id,lv+i);if(!Number.isFinite(c)||!Number.isFinite(sum+c))return{n:step,cost:Infinity,ok:false};sum+=c}
+    return{n:step,cost:sum,ok:S.gold>=sum};
+  }
+  let sum=0,n=0;
+  for(let i=0;i<rem;i++){const c=mCostAt(id,lv+i);if(!Number.isFinite(c)||!Number.isFinite(sum+c)||sum+c>S.gold)break;sum+=c;n++}
+  if(n>0)return{n,cost:sum,ok:true};
+  return{n:1,cost:mCostAt(id,lv),ok:false};
+}
+function upM(id){
+  if(!S.mounts[id]||S.mounts[id]>=MOUNT_MAX)return;
+  const p=mPlan(id,buyMode);if(!p.ok||!p.n)return;
+  S.gold-=p.cost;S.mounts[id]+=p.n;sfx('up');
+  if(S.mounts[id]>=MOUNT_MAX)toast('👑 '+M(id).n+' 已培育至满级！');
+  else if(p.n>1)toast('🐎 '+M(id).n+' 连升 '+p.n+' 级！');
+  render();
+}
+function showMount(m){
+  const owners=m.fit.map(id=>H(id).n).join(' / ');
+  sfx('luck');
+  modal(`<h3>🐎 收服名马！</h3><div style="display:flex;justify-content:center;margin:8px 0"><div class="mbox ${m.id==='chitu'?'is-legend':''}" style="width:94px;height:94px">${SG().mountSVG(m.id)}</div></div><div style="text-align:center"><b style="font-size:19px;color:#ffe48a">${m.n}</b></div><p>${m.s}</p><p class="small" style="text-align:center;color:#85e8ae">${mountStatSummary(m,1,false)}<br>专属共鸣：<b>${owners}</b>（属性×1.5，额外${m.ex.d}）</p><button class="btn" style="width:100%" onclick="closeM()">牵入马厩</button>`);
+}
+
 // ===== 羁绊 =====
 function activeBonds(){return BONDS.filter(b=>b.m.filter(i=>S.team.includes(i)||(S.adv&&S.adv[i])).length>=b.need)}
 function bondPct(id){return activeBonds().filter(b=>b.m.includes(id)||b.all).reduce((s,b)=>s+b.pct,0)}
@@ -184,7 +321,9 @@ function atk(id){
   const h=H(id),lv=S.heroes[id]||1;
   let a=h.a*Math.pow(1.09,lv-1);
   const wid=S.equip[id];
-  if(wid&&S.weapons[wid]){const w=W(wid);if(w)a*=1+0.5*S.weapons[wid]*(w.fit==id?2:1)}
+  if(wid&&S.weapons[wid]){const w=W(wid);if(w)a*=(1+0.5*S.weapons[wid]*(w.fit==id?2:1))*W_TIER_MUL[wTier(wid)]}
+  const ms=heroMountStats(id);
+  if(ms.atk)a*=1+ms.atk;
   if(S.awake[id])a*=3;
   a*=1+bondPct(id);
   a*=1+0.15*tl('forge');
@@ -194,8 +333,14 @@ function atk(id){
   if(E.frenzy>0)a*=2;
   return a;
 }
+function heroSpdBase(id){return 1+wPerkVal(S.equip[id],'spd')+heroMountStats(id).spd}
+function heroSpd(id){return heroSpdBase(id)*(E.ordDur&&E.ordDur.charge>0?2:1)}
+function heroCrit(id){return Math.min(0.95,0.15+0.03*tl('strategy')+advFm('crit')+(E.ordDur&&E.ordDur.morale>0?0.35:0)+wPerkVal(S.equip[id],'crit')+heroMountStats(id).crit)}
+function heroCritMul(id){return 2+wPerkVal(S.equip[id],'critDmg')+heroMountStats(id).cdmg}
+function heroBossMul(id){return 1+wPerkVal(S.equip[id],'bossDmg')+heroMountStats(id).boss}
+function teamGoldBonus(){return S.team.reduce((s,i)=>H(i)?s+wPerkVal(S.equip[i],'gold')+heroMountStats(i).gold:s,0)}
 function dps(){return S.team.reduce((s,i)=>H(i)?s+atk(i):s,0)}
-function displayDps(){return dps()*(E.ordDur&&E.ordDur.charge>0?2:1)}
+function displayDps(){return S.team.reduce((s,i)=>H(i)?s+atk(i)*heroSpd(i):s,0)}
 function isBoss(st){return st%10==0}
 function area(st){return Math.min(Math.floor((st-1)/10),15)}
 function mhp(st){return 12*Math.pow(1.2,st-1)*(isBoss(st)?10:1)}
@@ -233,7 +378,7 @@ function calcPlan(lv,budget,mode,costFn){
 }
 function heroPlan(id,mode){return calcPlan(S.heroes[id]||1,S.gold,mode,lv=>heroCostAt(id,lv))}
 function wPlan(id,mode){return calcPlan(S.weapons[id]||1,S.iron,mode,lv=>wCostAt(id,lv))}
-function planLabel(verb,p){return p.n>1?`${verb}${p.n}级`:(verb==='升'?'升级':'强化')}
+function planLabel(verb,p){return p.n>1?`${verb}${p.n}级`:(verb==='升'?'升级':verb==='育'?'培育':'强化')}
 
 // ===== 军师系统 =====
 function advCap(){return Math.min(10,2*bl('academy'))}
@@ -549,6 +694,8 @@ function sfx(n){if(!sfxOn||!AC||AC.state!=='running')return;const t=AC.currentTi
  case'fail':[330,262].forEach((f,i)=>tone(f,t+i*.2,.3,'sawtooth',.2));break;
  case'order':tone(196,t,.5,'sawtooth',.28,0,262);tone(130,t,.4,'sine',.9,0,50);noise(t,.2,.35,420);tone(294,t+.18,.45,'triangle',.3);break;
  case'luck':[523,659,784,988,1047,1319].forEach((f,i)=>tone(f,t+i*.065,.22,'triangle',.32));break;
+ case'temper':noise(t,.16,.42,3200);[659,880,1175,1568].forEach((f,i)=>tone(f,t+i*.07,.28,'triangle',.32));break;
+ case'counter':noise(t,.14,.5,3600);tone(1400,t,.25,'square',.2,0,900);[523,784,1047,1319].forEach((f,i)=>tone(f,t+.08+i*.06,.26,'triangle',.36));break;
  }}
 function updAudioBtn(){$('musBtn').textContent=musicOn?'🎵':'🔇';$('sfxBtn').textContent=sfxOn?'🔊':'🔈';$('musBtn').style.opacity=musicOn?1:.5;$('sfxBtn').style.opacity=sfxOn?1:.5}
 function startAudio(){if(!ac())return;if(musicOn)startBgm()}
@@ -665,7 +812,7 @@ function catchEncounter(ev){
   encBurst(bx,by);
   sfx('luck');shakeScene();
   const st=Math.max(1,isBoss(S.stage)?S.stage-1:S.stage);
-  const goldMul=1+0.2*tl('trade')+advFm('gold');
+  const goldMul=1+0.2*tl('trade')+advFm('gold')+teamGoldBonus();
   const r=rates(),cap=capRes(),R=S.base.res;
   let msg='',ft='';
   if(def.id==='cart'){
@@ -801,7 +948,7 @@ function damage(d,crit,col,label){
 function kill(){
   const st=S.stage,b=isBoss(st);
   const gBoost=(E.ordDur.morale>0?2:1)*(E.goldRush>0?3:1);
-  S.gold+=mgold(st)*(1+0.2*tl('trade')+advFm('gold'))*gBoost;
+  S.gold+=mgold(st)*(1+0.2*tl('trade')+advFm('gold')+teamGoldBonus())*gBoost;
   S.iron+=Math.ceil(st/4)*(b?5:1)*0.2>=1?Math.ceil(st/4)*(b?5:1)*0.2:0.2;
   S.iron+=advFm('iron')*Math.ceil(st/4)*0.2*(b?5:1);
   S.iron=Math.round(S.iron*10)/10;
@@ -814,13 +961,21 @@ function kill(){
   }
   S.kills++;
   if(b||S.kills>=5){S.kills=0;if(b){S.stage++;S.hold=false}else if(!(isBoss(S.stage+1)&&S.hold))S.stage++}
+  MOUNTS.forEach(m=>{
+    if(S.stage>m.st&&!S.mounts[m.id]){
+      S.mounts[m.id]=1;
+      if(!dropped)showMount(m);
+      else toast('🐎 同时收服名马：'+m.n+'！');
+      dropped=true;
+    }
+  });
   spawn();
-  // 仅在掉落新兵器时重建列表，日常击杀绝不重建 DOM 防止手机误吞点击与闪烁
+  // 仅在掉落新兵器/名马时重建列表，日常击杀绝不重建 DOM 防止手机误吞点击与闪烁
   if(dropped)render(); else refresh();
 }
 function showWeapon(w){
   const f=H(w.fit);sfx('weapon');
-  modal(`<h3>🎁 获得神兵！</h3><div style="display:flex;justify-content:center;margin:8px 0"><div class="wbox" style="width:92px;height:92px">${SG().weaponSVG(w.id)}</div></div><div style="text-align:center"><b style="font-size:19px;color:#ffe48a">${w.n}</b></div><p>${w.s}</p><p>专属武将：<b>${f.n}</b>（装备后威力翻倍！）</p><button class="btn" style="width:100%" onclick="closeM()">收入武库</button>`);
+  modal(`<h3>🎁 获得神兵！</h3><div style="display:flex;justify-content:center;margin:8px 0"><div class="wbox tier-${wTier(w.id)}" style="width:92px;height:92px">${SG().weaponSVG(w.id)}</div></div><div style="text-align:center"><b style="font-size:19px;color:#ffe48a">${w.n}</b></div><p>${w.s}</p><p class="small">专属武将：<b>${f.n}</b>（威力×2）<br>Lv.5 淬火升阶可解锁：<b style="color:#85e8ae">${wPerkText(w.id,1)}</b></p><button class="btn" style="width:100%" onclick="closeM()">收入武库</button>`);
 }
 function tick(){
   const dt=0.1;produce(dt);
@@ -832,24 +987,27 @@ function tick(){
     E.time-=dt;tm.className='boss';tm.textContent='首领限时 '+Math.max(0,Math.ceil(E.time))+' 秒';
     if(E.time<=0){toast('首领太强了，先变强再来！');sfx('fail');S.stage--;S.kills=0;S.hold=true;spawn();refresh();return}
   }else{tm.className='';tm.textContent='进度 '+S.kills+'/5'}
-  const spd=E.ordDur.charge>0?2:1;
   S.team.forEach(id=>{
     const h=H(id);if(!h)return;
-    E.cd[id]=(E.cd[id]||Math.random())-dt*spd;
+    E.cd[id]=(E.cd[id]||Math.random())-dt*heroSpd(id);
     if(E.cd[id]<=0){
       E.cd[id]=1;
       const u=$('u_'+id);if(u){u.classList.add('hit');setTimeout(()=>u.classList.remove('hit'),140)}
+      const bossMul=E.boss?heroBossMul(id):1;
       E.cnt[id]=(E.cnt[id]||0)+1;
       if(S.awake[id]&&E.cnt[id]%4==0){
         sfx('ult');spawnSlash('#ffe066');showCutIn(id,h.sk,'觉醒绝技 · '+h.n);
         if(u){u.classList.add('casting');setTimeout(()=>u.classList.remove('casting'),400)}
-        damage(atk(id)*(4+0.5*tl('ultdmg'))*(1+advFm('ult')),true,'#ffe066','💥'+h.sk);
+        damage(atk(id)*(4+0.5*tl('ultdmg'))*(1+advFm('ult'))*bossMul,true,'#ffe066','💥'+h.sk);
       }else{
-        const critChance=0.15+0.03*tl('strategy')+advFm('crit')+(E.ordDur.morale>0?0.35:0);
-        const crit=Math.random()<critChance;
+        const crit=Math.random()<heroCrit(id);
         sfx(crit?'crit':'hit');
         if(crit)spawnSlash('#ffda75');
-        damage(atk(id)*(crit?2:1),crit);
+        damage(atk(id)*bossMul*(crit?heroCritMul(id):1),crit);
+        const dbl=wPerkVal(S.equip[id],'double');
+        if(dbl>0&&E.hp>0&&Math.random()<dbl){
+          setTimeout(()=>{if(E.hp>0&&!duelOpen()){spawnSlash('#9be7ff');damage(atk(id)*0.7*(E.boss?heroBossMul(id):1),false,'#9be7ff','⚡连击')}},130);
+        }
       }
     }
   });
@@ -859,12 +1017,22 @@ function tick(){
   refreshOrders();refreshBuffs();
   refresh();
 }
-function grantMissing(){let n=0;WEAPONS.forEach((w,i)=>{if(!S.weapons[w.id]&&S.stage>(i+1)*10){S.weapons[w.id]=1;n++}});if(n)setTimeout(()=>toast('🎁 补发了 '+n+' 件之前错过的兵器！'),600)}
+function grantMissing(){
+  let wn=0,mn=0;
+  WEAPONS.forEach((w,i)=>{if(!S.weapons[w.id]&&S.stage>(i+1)*10){S.weapons[w.id]=1;wn++}});
+  MOUNTS.forEach(m=>{if(!S.mounts[m.id]&&S.stage>m.st){S.mounts[m.id]=1;mn++}});
+  if(wn||mn){
+    const parts=[];
+    if(wn)parts.push(wn+'件神兵');
+    if(mn)parts.push(mn+'匹名马');
+    setTimeout(()=>toast('🎁 补发了之前错过的 '+parts.join('、')+'！'),600);
+  }
+}
 function offline(){
   const sec=Math.min((Date.now()-S.t)/1000,(8+tl('offline'))*3600);if(sec<60)return;
   const st=Math.max(1,isBoss(S.stage)?S.stage-1:S.stage);
   const ttk=mhp(st)/Math.max(1,dps())+1;const k=sec/ttk*0.5;
-  const g=Math.floor(k*mgold(st)*(1+0.2*tl('trade'))),i=Math.round(k*Math.ceil(st/4)*0.2*10)/10;
+  const g=Math.floor(k*mgold(st)*(1+0.2*tl('trade')+teamGoldBonus())),i=Math.round(k*Math.ceil(st/4)*0.2*10)/10;
   const bg=offlineBase(sec);S.gold+=g;S.iron+=i;
   modal(`<h3>🏕 离线战报</h3><p>离开了 ${Math.floor(sec/60)} 分钟，大军仍在奋战：</p>
   <p style="display:flex;gap:14px;justify-content:center;font-weight:700"><span class="rp">${SG().resIcon('gold')}+${fmt(g+bg.gold)}</span><span class="rp">${SG().resIcon('iron')}+${fmt(i+bg.iron)}</span></p>
@@ -885,71 +1053,133 @@ function duelStart(did){
   const d=DUELS.find(x=>x.id==did);if(!d||duelState(d)!='ok')return;
   const lv=S.heroes[d.h];
   const hp=Math.min(8,4+Math.floor(lv/8))+(d.need?2:0)+tl('duelhp');
-  D={d,hp,max:hp,eh:d.hp,emax:d.hp,log:'选择你的招式！',over:0};
+  D={d,hp,max:hp,eh:d.hp,emax:d.hp,log:'选择你的招式！',over:0,turn:1,tele:null,sinceTele:0,lastFx:''};
   duelUI(true);
+}
+function teleCue(opp,mv){
+  if(mv===0)return`⚠️ ${opp}高举兵器蓄力，下回合必出【⚔️猛攻】！`;
+  if(mv===1)return`⚠️ ${opp}收招架起铁壁，下回合必出【🛡️格挡】！`;
+  return`⚠️ ${opp}策马绕后偷袭，下回合必出【💨奇袭】！`;
+}
+function scheduleNextTele(){
+  if(!D||D.over)return;
+  if(D.tele!==null){D.tele=null;D.sinceTele=0;return}
+  D.sinceTele++;
+  if(D.sinceTele>=2||(D.sinceTele===1&&Math.random()<0.45)){
+    D.tele=Math.random()<0.65?D.d.fav:(D.d.fav+1+Math.floor(Math.random()*2))%3;
+  }
 }
 function hearts(n,m){return'❤️'.repeat(Math.max(0,n))+'🖤'.repeat(Math.max(0,m-n))}
 function duelUI(intro){
   const d=D.d,h=H(d.h);
+  const fx=D.lastFx||'';
+  const lCls=fx==='counter'||fx==='win'?'lunge-r':fx==='hurt'?'hit-light':fx==='clash'?'lunge-r':'';
+  const rCls=fx==='counter'?'hit-heavy':fx==='win'?'hit-light':fx==='hurt'||fx==='clash'?'lunge-l':'';
+  const teleOn=!intro&&!D.over&&D.tele!==null;
   const stage=`<div class="duel-stage">
-    <div class="duel-side">${SG().avatarHTML(h.id,{size:'xl',awake:!!S.awake[h.id]})}<b>${h.n}</b>${intro?'':`<div class="hearts">${hearts(D.hp,D.max)}</div>`}</div>
+    <div class="duel-side ${intro?'':lCls}">${SG().avatarHTML(h.id,{size:'xl',awake:!!S.awake[h.id]})}<b>${h.n}</b>${intro?'':`<div class="hearts">${hearts(D.hp,D.max)}</div>`}</div>
     <div class="duel-vs">VS</div>
-    <div class="duel-side">${SG().duelOppAvatarHTML(d.o)}<b>${d.o}</b>${intro?'':`<div class="hearts">${hearts(D.eh,D.emax)}</div>`}</div>
+    <div class="duel-side ${intro?'':rCls} ${teleOn?'telegraphing':''}">${SG().duelOppAvatarHTML(d.o)}<b>${d.o}</b>${intro?'':`<div class="hearts">${hearts(D.eh,D.emax)}</div>`}</div>
   </div>`;
   if(intro){
-    modal(`<h3>⚔️ ${d.t}</h3>${stage}<p>${d.s}</p><p><b>🔍 情报：</b>${d.tell}</p><p class="small">规则：猛攻克奇袭，奇袭克格挡，格挡克猛攻。</p><div style="display:flex;gap:8px"><button class="btn red" style="flex:1" onclick="duelGo()">开始单挑！</button><button class="btn off" onclick="closeM()">再准备下</button></div>`);
+    modal(`<h3>⚔️ ${d.t}</h3>${stage}<p>${d.s}</p><p><b>🔍 情报：</b>${d.tell}</p><p class="small">规则：猛攻克奇袭 · 奇袭克格挡 · 格挡克猛攻。<br>对手蓄力时看准提示反击，可触发 <b style="color:#ffe48a">⚡完美破招（伤害×2）</b>！</p><div style="display:flex;gap:8px"><button class="btn red" style="flex:1" onclick="duelGo()">开始单挑！</button><button class="btn off" onclick="closeM()">再准备下</button></div>`);
     sfx('pick');return;
   }
   if(D.over==1){
     modal(`<h3>🌟 武将觉醒！</h3><div class="awake-card">${SG().avatarHTML(h.id,{size:'xl',awake:true})}<h3 style="margin:8px 0 4px">【${h.ti}】${h.n}</h3><p style="margin:4px 0">赢得「${d.t}」· 攻击力 <b>×3</b><br>每 4 次攻击释放绝技「<b>${h.sk}</b>」</p></div><br><button class="btn" style="width:100%" onclick="closeM()">太帅了！</button>`);
     return;
   }
+  const teleBanner=teleOn?`<div class="duel-tele">${teleCue(d.o,D.tele)}<div class="duel-tele-sub">看准克制反击，触发 ⚡完美破招（伤害×2）！</div></div>`:'';
   const btn=D.over==2
     ? `<div style="display:flex;gap:8px"><button class="btn red" style="flex:1" onclick="duelStart('${d.id}')">再来一次</button><button class="btn off" onclick="closeM()">先去变强</button></div>`
     : `<div class="mv"><button class="btn" onclick="duelPick(0)">⚔️<br>猛攻</button><button class="btn alt2" style="margin-top:0" onclick="duelPick(1)">🛡️<br>格挡</button><button class="btn alt" style="margin-top:0" onclick="duelPick(2)">💨<br>奇袭</button></div>`;
-  modal(`<h3>⚔️ ${d.t}</h3>${stage}<p style="min-height:46px;text-align:center">${D.log}</p><p class="small" style="text-align:center">🔍 ${d.tell}</p>${btn}`);
+  modal(`<h3>⚔️ ${d.t}</h3>${stage}${teleBanner}<p style="min-height:42px;text-align:center;margin:6px 0">${D.log}</p><p class="small" style="text-align:center;margin:4px 0">🔍 ${d.tell}</p>${btn}<p class="small" style="text-align:center;margin:2px 0 0;opacity:.85">猛攻克奇袭 · 奇袭克格挡 · 格挡克猛攻</p>`);
 }
 function duelGo(){duelUI(false)}
 function duelPick(m){
   if(!D||D.over)return;
-  const d=D.d,e=Math.random()<.55?d.fav:(d.fav+1+Math.floor(Math.random()*2))%3;
+  const d=D.d,wasTele=D.tele!==null;
+  const e=wasTele?D.tele:(Math.random()<.55?d.fav:(d.fav+1+Math.floor(Math.random()*2))%3);
   let txt=`你出 ${MI[m]}${MV[m]}，${d.o}出 ${MI[e]}${MV[e]}：<br>`;
-  if(m==e){txt+='势均力敌，平手！';sfx('click')}
-  else if(e===(m+2)%3){D.eh--;txt+='<b style="color:#ffe066">命中！'+d.o+'受伤了！</b>';sfx('crit')}
-  else{D.hp--;txt+='<b style="color:#ff8f82">糟糕，你被击中了！</b>';sfx('hit')}
+  if(m==e){
+    D.lastFx='clash';
+    txt+=wasTele?'你硬生生化解了蓄力一击，平手！':'势均力敌，平手！';
+    sfx('click');
+  }else if(e===(m+2)%3){
+    if(wasTele){
+      D.eh=Math.max(0,D.eh-2);D.lastFx='counter';sfx('counter');
+      txt+=`<span class="duel-counter-tag">⚡ 完美破招！重创 ${d.o} -2 ❤️</span>`;
+    }else{
+      D.eh=Math.max(0,D.eh-1);D.lastFx='win';sfx('crit');
+      txt+='<b style="color:#ffe066">命中！'+d.o+'受伤了！</b>';
+    }
+  }else{
+    D.hp=Math.max(0,D.hp-1);D.lastFx='hurt';sfx('hit');
+    txt+='<b style="color:#ff8f82">糟糕，你被击中了！</b>'+(wasTele?`<br><span class="small">（提示：${MV[(e+1)%3]}可破${MV[e]}）</span>`:'');
+  }
   D.log=txt;
   if(D.eh<=0){
-    D.over=1;S.awake[d.h]=true;sfx('awake');
+    D.over=1;D.tele=null;S.awake[d.h]=true;sfx('awake');
     S.gold+=mgold(S.stage)*30;renderHeroes();render();
   }else if(D.hp<=0){
-    D.over=2;sfx('lose');D.log+='<br>败了一招，研究对手情报再来吧！';
+    D.over=2;D.tele=null;sfx('lose');D.log+='<br>败了一招，研究对手情报再来吧！';
+  }else{
+    D.turn++;
+    scheduleNextTele();
   }
   duelUI(false);
 }
 
 // ===== 界面渲染 =====
-let tab=0;
+let tab=0,wsub=0;
 function nm(id){const h=H(id);return S.awake[id]?'【'+h.ti+'】'+h.n:h.n}
 function render(){
   const p=$('panel');let h='';
   if(tab==0){
     h+=buyBarHTML('武将批量升级');
     HEROES.forEach(x=>{
-      const lv=S.heroes[x.id],has=!!lv,inT=S.team.includes(x.id),wid=S.equip[x.id],bp=bondPct(x.id);
+      const lv=S.heroes[x.id],has=!!lv,inT=S.team.includes(x.id),wid=S.equip[x.id],mid=S.mountEq&&S.mountEq[x.id],bp=bondPct(x.id);
       const av=SG().avatarHTML(x.id,{size:'md',awake:!!S.awake[x.id],dim:!has,attrs:`onclick="story('${x.id}')"`});
       const p=has?heroPlan(x.id,buyMode):null;
       const cTxt=p?(Number.isFinite(p.cost)?fmt(p.cost):'上限'):'';
-      h+=`<div class="card ${has?'':'locked'} ${S.awake[x.id]?'on':''}">${av}<div class="info"><b>${has?nm(x.id):x.n}</b><span class="fchip ${x.f}">${x.f}</span> ${has?'<span class="small">Lv.'+lv+'</span>':''} ${S.awake[x.id]?'<span class="tag">觉醒</span>':''}<br>${has?'攻击 <b id="atk_'+x.id+'" style="font-size:13px;color:#ffe48a">'+fmt(atk(x.id))+'</b>　兵器：'+(wid&&W(wid)?W(wid).n:'无')+(bp?'<br><span style="color:#85e8ae">羁绊加成 +'+Math.round(bp*100)+'%</span>':''):'基础攻击 '+fmt(x.a)+'　点头像看故事'}</div>
-      <div class="col">${has?`<button class="btn sm ${p.ok?'':'off'}" id="up_${x.id}" onclick="upHero('${x.id}')"><span id="upl_${x.id}">${planLabel('升',p)}</span><br><span class="cost">${SG().resIcon('gold')}<span id="upc_${x.id}">${cTxt}</span></span></button><button class="btn alt sm" onclick="toggleTeam('${x.id}')">${inT?'下阵':'出战'}</button><button class="btn alt2 sm" onclick="equipM('${x.id}')">兵器</button>`:`<button class="btn sm" id="rc_${x.id}" onclick="recruit('${x.id}')">招募<br><span class="cost">${SG().resIcon('gold')}${fmt(x.p)}</span></button>`}</div></div>`;
+      const wObj=wid&&S.weapons[wid]?W(wid):null,wt=wObj?wTier(wid):0;
+      const mObj=mid&&S.mounts[mid]?M(mid):null,mFit=mObj&&isMountFit(mObj,x.id);
+      const spdB=has?heroSpdBase(x.id):1;
+      const eqLine=wObj?wObj.n+(wt?` <span class="tag ttag-${wt}">${W_TIER_NAME[wt]}</span>`:''):'无';
+      const mLine=mObj?`　坐骑：${mObj.n}${mFit?'✨':''}`:'';
+      const spdLine=spdB>1.005?`　<span style="color:#8cdfff">攻速×${spdB.toFixed(2)}</span>`:'';
+      h+=`<div class="card ${has?'':'locked'} ${S.awake[x.id]?'on':''}">${av}<div class="info"><b>${has?nm(x.id):x.n}</b><span class="fchip ${x.f}">${x.f}</span> ${has?'<span class="small">Lv.'+lv+'</span>':''} ${S.awake[x.id]?'<span class="tag">觉醒</span>':''}<br>${has?'攻击 <b id="atk_'+x.id+'" style="font-size:13px;color:#ffe48a">'+fmt(atk(x.id))+'</b>'+spdLine+'<br><span class="small">兵器：'+eqLine+mLine+'</span>'+(bp?'<br><span style="color:#85e8ae">羁绊加成 +'+Math.round(bp*100)+'%</span>':''):'基础攻击 '+fmt(x.a)+'　点头像看故事'}</div>
+      <div class="col">${has?`<button class="btn sm ${p.ok?'':'off'}" id="up_${x.id}" onclick="upHero('${x.id}')"><span id="upl_${x.id}">${planLabel('升',p)}</span><br><span class="cost">${SG().resIcon('gold')}<span id="upc_${x.id}">${cTxt}</span></span></button><button class="btn alt sm" onclick="toggleTeam('${x.id}')">${inT?'下阵':'出战'}</button><button class="btn alt2 sm" onclick="equipM('${x.id}')">装备</button>`:`<button class="btn sm" id="rc_${x.id}" onclick="recruit('${x.id}')">招募<br><span class="cost">${SG().resIcon('gold')}${fmt(x.p)}</span></button>`}</div></div>`;
     });
   }else if(tab==1){
-    h='<div class="hint-top">击败每 10 关首领即可获得神兵。给<b>专属武将</b>装备，兵器威力翻倍！</div>'+buyBarHTML('兵器批量强化');
-    WEAPONS.forEach((w,i)=>{
-      const lv=S.weapons[w.id],f=H(w.fit);
-      const p=lv?wPlan(w.id,buyMode):null;
-      const cTxt=p?(Number.isFinite(p.cost)?fmt(p.cost):'上限'):'';
-      h+=`<div class="card ${lv?'':'locked'}"><div class="wbox ${lv?'':'locked'}">${SG().weaponSVG(w.id)}${lv?`<div class="w-own">${SG().avatarHTML(w.fit,{size:'xs'})}</div>`:''}</div><div class="info"><b>${lv?w.n:'未解锁神兵'}</b> ${lv?'<span class="tag jade">Lv.'+lv+'</span>':''}<br>${lv?`<span class="small">${w.s}</span><br>专属：<b>${f.n}</b>（威力×2）`:`<span class="small">击败第 ${(i+1)*10} 关首领获得（专属：${f.n}）</span>`}</div>${lv?`<button class="btn sm ${p.ok?'':'off'}" id="wu_${w.id}" onclick="upW('${w.id}')"><span id="wul_${w.id}">${planLabel('强',p)}</span><br><span class="cost">${SG().resIcon('iron')}<span id="wuc_${w.id}">${cTxt}</span></span></button>`:''}</div>`;
-    });
+    h+=`<div class="sub">
+      <button class="btn ${wsub==0?'':'off'}" onclick="wsub=0;render()">神兵锻造<span class="dot" id="dot_wpn"></span></button>
+      <button class="btn ${wsub==1?'':'off'}" onclick="wsub=1;render()">名马马厩<span class="dot" id="dot_mnt"></span></button>
+    </div>`;
+    if(wsub==0){
+      h+='<div class="hint-top">击败每 10 关首领得神兵（<b>专属武将</b>威力×2）。每升 5 级（Lv.5/10/15/20）可耗铁矿<b>🔥淬火升阶</b>，解锁专属特性！</div>'+buyBarHTML('兵器批量强化');
+      WEAPONS.forEach((w,i)=>{
+        const lv=S.weapons[w.id],f=H(w.fit),t=wTier(w.id);
+        const p=lv?wPlan(w.id,buyMode):null;
+        const cTxt=p?(Number.isFinite(p.cost)?fmt(p.cost):'上限'):'';
+        const showTemp=lv&&t<4&&lv>=W_TIER_REQ[t],tc=showTemp?wTemperCost(w.id):0,canT=canTemperW(w.id);
+        const perkLine=lv?(t>0?`<span style="color:#85e8ae">✨ ${wPerkText(w.id,t)}</span>`+(t<4?` <span class="small">→ ${wPerkText(w.id,t+1)}</span>`:''):`<span class="small">Lv.5 淬火解锁：${wPerkText(w.id,1)}</span>`):'';
+        const nextHint=lv&&t<4&&lv<W_TIER_REQ[t]?`<br><span class="small" style="color:#ffd280">Lv.${W_TIER_REQ[t]} 可淬火升阶为【${W_TIER_NAME[t+1]}】</span>`:'';
+        h+=`<div class="card ${lv?'':'locked'} ${t>=4?'on':''}"><div class="wbox ${lv?'tier-'+t:'locked'}" id="wb_${w.id}">${SG().weaponSVG(w.id)}${lv?`<div class="w-own">${SG().avatarHTML(w.fit,{size:'xs'})}</div>`:''}</div><div class="info"><b>${lv?w.n:'未解锁神兵'}</b> ${lv?`<span class="tag jade">Lv.${lv}</span> <span class="tag ttag-${t}">${W_TIER_NAME[t]}</span>`:''}<br>${lv?`${perkLine}<br><span class="small">${w.s}</span><br>专属：<b>${f.n}</b>（威力×2）${t>0?' · 阶位×'+W_TIER_MUL[t]:''}${nextHint}`:`<span class="small">击败第 ${(i+1)*10} 关首领获得（专属：${f.n}）</span>`}</div>${lv?`<div class="col"><button class="btn sm ${p.ok?'':'off'}" id="wu_${w.id}" onclick="upW('${w.id}')"><span id="wul_${w.id}">${planLabel('强',p)}</span><br><span class="cost">${SG().resIcon('iron')}<span id="wuc_${w.id}">${cTxt}</span></span></button>${showTemp?`<button class="btn temper sm ${canT?'':'off'}" id="wt_${w.id}" onclick="temperW('${w.id}')" style="margin-top:4px">🔥 淬火<br><span class="cost">${SG().resIcon('iron')}<span id="wtc_${w.id}">${fmt(tc)}</span></span></button>`:''}</div>`:''}</div>`;
+      });
+    }else{
+      h+='<div class="hint-top">通关指定关卡收服三国名马！用金币培育提升属性，配给<b>专属武将</b>享共鸣<b>×1.5</b>并激活额外特效！</div>'+buyBarHTML('名马批量培育');
+      MOUNTS.forEach(m=>{
+        const lv=S.mounts[m.id]||0,own=m.fit.map(id=>H(id).n).join(' / ');
+        const rid=mountOwner(m.id),riderFit=rid&&isMountFit(m,rid);
+        const p=lv&&lv<MOUNT_MAX?mPlan(m.id,buyMode):null;
+        const cTxt=p?(Number.isFinite(p.cost)?fmt(p.cost):'上限'):'';
+        const avatars=m.fit.slice(0,2).map((fid,idx)=>`<div class="${idx?'w-own2':'w-own'}">${SG().avatarHTML(fid,{size:'xs'})}</div>`).join('');
+        const statsTxt=lv?mountStatSummary(m,lv,riderFit):mountStatSummary(m,1,false);
+        const btn=lv?(lv>=MOUNT_MAX?'<span class="tag ttag-4">满级</span>':`<button class="btn sm ${p.ok?'':'off'}" id="mu_${m.id}" onclick="upM('${m.id}')"><span id="mul_${m.id}">${planLabel('育',p)}</span><br><span class="cost">${SG().resIcon('gold')}<span id="muc_${m.id}">${cTxt}</span></span></button>`):'';
+        h+=`<div class="card ${lv?'':'locked'} ${m.id==='chitu'&&lv?'on':''}"><div class="mbox ${lv?(m.id==='chitu'?'is-legend':''):'locked'}">${SG().mountSVG(m.id)}${lv?avatars:''}</div><div class="info"><b>${lv?m.n:'未收服名马'}</b> ${lv?`<span class="tag jade">Lv.${lv}/${MOUNT_MAX}</span>`:''} ${rid?`<span class="tag">${H(rid).n}${riderFit?'共鸣':''}</span>`:''}<br>${lv?`<span style="color:#85e8ae">${statsTxt}</span><br><span class="small">${m.s}</span><br>专属：<b>${own}</b>（×1.5，额外${m.ex.d}）`:`<span class="small">通关第 ${m.st} 关获得（专属：${own}）</span><br><span class="small">${statsTxt}</span>`}</div>${btn}</div>`;
+      });
+    }
   }else if(tab==2){
     h='<div class="hint-top">武将升到指定等级即可重演历史名场面！获胜后<b>觉醒</b>：攻击力×3，并获得称号与绝技。</div>';
     DUELS.forEach(d=>{
@@ -995,10 +1225,15 @@ function updateDots(){
   const canFillTeam=S.team.length<maxTeam()&&Object.keys(S.heroes).some(id=>H(id)&&!S.team.includes(id));
   const usedEq=new Set(Object.values(S.equip));
   const hasFreeEq=Object.keys(S.weapons).some(wid=>S.weapons[wid]>0&&!usedEq.has(wid))&&S.team.some(id=>!S.equip[id]);
-  setDot('dot_0',canRecruit||canFillTeam||hasFreeEq);
+  const usedMnt=new Set(Object.values(S.mountEq||{}));
+  const hasFreeMount=Object.keys(S.mounts||{}).some(mid=>S.mounts[mid]>0&&!usedMnt.has(mid))&&S.team.some(id=>!S.mountEq[id]);
+  setDot('dot_0',canRecruit||canFillTeam||hasFreeEq||hasFreeMount);
 
-  const canWeapon=WEAPONS.some(w=>S.weapons[w.id]>0&&S.iron>=wCostAt(w.id,S.weapons[w.id]));
-  setDot('dot_1',canWeapon);
+  const canWpn=WEAPONS.some(w=>(S.weapons[w.id]>0&&S.iron>=wCostAt(w.id,S.weapons[w.id]))||canTemperW(w.id));
+  const canMnt=MOUNTS.some(m=>S.mounts[m.id]>0&&S.mounts[m.id]<MOUNT_MAX&&S.gold>=mCostAt(m.id,S.mounts[m.id]));
+  setDot('dot_1',canWpn||canMnt);
+  setDot('dot_wpn',canWpn);
+  setDot('dot_mnt',canMnt);
 
   const duelCnt=DUELS.filter(d=>duelState(d)==='ok').length;
   setDot('dot_2',duelCnt>0,duelCnt>0?duelCnt:null);
@@ -1038,15 +1273,32 @@ function refresh(){
       const a=$('atk_'+x.id);if(a)a.textContent=fmt(atk(x.id));
     });
   }else if(tab==1){
-    WEAPONS.forEach(w=>{
-      const b=$('wu_'+w.id);
-      if(b&&S.weapons[w.id]){
-        const p=wPlan(w.id,buyMode);
-        b.classList.toggle('off',!p.ok);
-        const lb=$('wul_'+w.id);if(lb)lb.textContent=planLabel('强',p);
-        const ct=$('wuc_'+w.id);if(ct)ct.textContent=Number.isFinite(p.cost)?fmt(p.cost):'上限';
-      }
-    });
+    if(wsub==0){
+      WEAPONS.forEach(w=>{
+        const b=$('wu_'+w.id);
+        if(b&&S.weapons[w.id]){
+          const p=wPlan(w.id,buyMode);
+          b.classList.toggle('off',!p.ok);
+          const lb=$('wul_'+w.id);if(lb)lb.textContent=planLabel('强',p);
+          const ct=$('wuc_'+w.id);if(ct)ct.textContent=Number.isFinite(p.cost)?fmt(p.cost):'上限';
+        }
+        const tb=$('wt_'+w.id);
+        if(tb){
+          tb.classList.toggle('off',!canTemperW(w.id));
+          const tc=$('wtc_'+w.id);if(tc)tc.textContent=fmt(wTemperCost(w.id));
+        }
+      });
+    }else{
+      MOUNTS.forEach(m=>{
+        const b=$('mu_'+m.id);
+        if(b&&S.mounts[m.id]&&S.mounts[m.id]<MOUNT_MAX){
+          const p=mPlan(m.id,buyMode);
+          b.classList.toggle('off',!p.ok);
+          const lb=$('mul_'+m.id);if(lb)lb.textContent=planLabel('育',p);
+          const ct=$('muc_'+m.id);if(ct)ct.textContent=Number.isFinite(p.cost)?fmt(p.cost):'上限';
+        }
+      });
+    }
   }
   if(tab==4)advRefresh();
   if(tab==5)baseRefresh();
@@ -1078,18 +1330,37 @@ function upW(id){
   if(p.n>1)toast(W(id).n+' 强化 +'+p.n+' 级！');
   render();
 }
-function equipM(id){
-  const h=H(id);
-  let m=`<h3>给 ${h.n} 选兵器</h3>`;
-  const own=WEAPONS.filter(w=>S.weapons[w.id]);
-  if(!own.length)m+='<p style="text-align:center">还没有兵器，去击败每 10 关的首领吧！</p>';
-  own.forEach(w=>{
-    m+=`<div class="card" style="padding:6px 8px;cursor:pointer" onclick="setEq('${id}','${w.id}')"><div class="wbox" style="width:44px;height:44px">${SG().weaponSVG(w.id)}</div><div class="info"><b>${w.n}</b> Lv.${S.weapons[w.id]} ${w.fit==id?'<span class="tag">专属×2</span>':''}</div><button class="btn sm">装备</button></div>`;
-  });
-  m+=`<div style="display:flex;gap:8px;margin-top:8px"><button class="btn alt" style="flex:1;margin-top:0" onclick="setEq('${id}','')">卸下兵器</button><button class="btn off" style="flex:1" onclick="closeM()">关闭</button></div>`;
+function equipM(id,eqTab){
+  const h=H(id);eqTab=eqTab===1?1:0;
+  const curW=S.equip[id]&&W(S.equip[id])?W(S.equip[id]).n:'未装备';
+  const curM=S.mountEq[id]&&M(S.mountEq[id])?M(S.mountEq[id]).n:'未装备';
+  let m=`<h3>给 ${h.n} 配装</h3>
+  <div class="sub eq-sub">
+    <button class="btn sm ${eqTab===0?'':'off'}" onclick="equipM('${id}',0)">⚔️ 神兵<div class="eq-cur">${curW}</div></button>
+    <button class="btn sm ${eqTab===1?'':'off'}" onclick="equipM('${id}',1)">🐎 名马<div class="eq-cur">${curM}</div></button>
+  </div>`;
+  if(eqTab===0){
+    const own=WEAPONS.filter(w=>S.weapons[w.id]);
+    if(!own.length)m+='<p style="text-align:center">还没有兵器，去击败每 10 关的首领吧！</p>';
+    own.forEach(w=>{
+      const t=wTier(w.id),holder=Object.keys(S.equip).find(k=>S.equip[k]===w.id);
+      const perk=t>0?` · <span style="color:#85e8ae">${wPerkText(w.id,t)}</span>`:'';
+      m+=`<div class="card ${S.equip[id]===w.id?'on':''}" style="padding:6px 8px;cursor:pointer" onclick="setEq('${id}','${w.id}')"><div class="wbox tier-${t}" style="width:46px;height:46px">${SG().weaponSVG(w.id)}</div><div class="info"><b>${w.n}</b> <span class="tag jade">Lv.${S.weapons[w.id]}</span> <span class="tag ttag-${t}">${W_TIER_NAME[t]}</span> ${w.fit==id?'<span class="tag">专属×2</span>':''}<br><span class="small">${holder&&holder!==id?'当前：'+H(holder).n:w.fit==id?'专属完美契合':'可装备'}${perk}</span></div><button class="btn sm">${S.equip[id]===w.id?'已装':'装备'}</button></div>`;
+    });
+    m+=`<div style="display:flex;gap:8px;margin-top:8px"><button class="btn alt" style="flex:1;margin-top:0" onclick="setEq('${id}','')">卸下神兵</button><button class="btn off" style="flex:1" onclick="closeM()">关闭</button></div>`;
+  }else{
+    const own=MOUNTS.filter(x=>S.mounts[x.id]);
+    if(!own.length)m+='<p style="text-align:center">还没有名马，继续闯关即可收服（第 15 关解锁「快航」）！</p>';
+    own.forEach(mt=>{
+      const lv=S.mounts[mt.id],fit=isMountFit(mt,id),rid=mountOwner(mt.id);
+      m+=`<div class="card ${S.mountEq[id]===mt.id?'on':''}" style="padding:6px 8px;cursor:pointer" onclick="setMountEq('${id}','${mt.id}')"><div class="mbox ${mt.id==='chitu'?'is-legend':''}" style="width:46px;height:46px">${SG().mountSVG(mt.id)}</div><div class="info"><b>${mt.n}</b> <span class="tag jade">Lv.${lv}</span> ${fit?'<span class="tag">专属共鸣×1.5</span>':''}<br><span class="small" style="color:#85e8ae">${mountStatSummary(mt,lv,fit)}</span>${rid&&rid!==id?`<br><span class="small">当前骑乘：${H(rid).n}</span>`:''}</div><button class="btn sm">${S.mountEq[id]===mt.id?'已骑':'骑乘'}</button></div>`;
+    });
+    m+=`<div style="display:flex;gap:8px;margin-top:8px"><button class="btn alt" style="flex:1;margin-top:0" onclick="setMountEq('${id}','')">卸下坐骑</button><button class="btn off" style="flex:1" onclick="closeM()">关闭</button></div>`;
+  }
   modal(m);
 }
 function setEq(h,w){for(const k in S.equip)if(S.equip[k]==w&&w)delete S.equip[k];if(w)S.equip[h]=w;else delete S.equip[h];closeM();render()}
+function setMountEq(h,mid){for(const k in S.mountEq)if(S.mountEq[k]==mid&&mid)delete S.mountEq[k];if(mid)S.mountEq[h]=mid;else delete S.mountEq[h];sfx('pick');closeM();render()}
 function story(id){
   const h=H(id);
   modal(`<h3>${nm(id)} <span class="fchip ${h.f}">${h.f}</span></h3><div style="display:flex;justify-content:center;margin:8px 0">${SG().avatarHTML(id,{size:'xl',awake:!!S.awake[id]})}</div><p>${h.s}</p>${S.awake[id]?'<p style="text-align:center"><span class="tag">觉醒绝技</span> '+h.sk+'</p>':''}<button class="btn" style="width:100%" onclick="closeM()">关闭</button>`);
@@ -1101,8 +1372,8 @@ function openHelp(){
   modal(`<h3>说明与存档</h3>
   <div class="small" style="line-height:1.65">
     ① 武将自动闯关赢金币与铁矿，每 10 关有首领。<br>
-    ② 击败首领得神兵，专属武将装备威力翻倍。<br>
-    ③ <b>单挑</b>获胜觉醒：攻击×3、称号与炫酷绝技。<br>
+    ② <b>武库</b>含神兵锻造与名马马厩：神兵 Lv.5/10/15/20 可<b>淬火升阶</b>解锁特性（最高传说金）；通关第 15 关起陆续收服<b>名马坐骑</b>，专属共鸣×1.5！<br>
+    ③ <b>单挑</b>获胜觉醒：攻击×3、称号与炫酷绝技；对手蓄力时看准提示反击可触发<b>完美破招（伤害×2）</b>！<br>
     ④ <b>羁绊</b>与<b>军师</b>（计谋/阵法）可大幅提升战力。<br>
     ⑤ <b>大本营</b>点击城池建筑即可建造/升级，研究科技。<br>
     ⑥ 点击战场擂战鼓造成额外伤害，离线最多计 8 小时+。<br>
@@ -1176,7 +1447,7 @@ function initChrome(){
   $('ri_iron').innerHTML=SG().resIcon('iron');
   $('ri_dps').innerHTML=SG().resIcon('dps');
   $('helpBtn').innerHTML=SG().resIcon('book');
-  const labels=['武将','兵器','单挑','羁绊','军师','大本营'];
+  const labels=['武将','武库','单挑','羁绊','军师','大本营'];
   labels.forEach((lbl,i)=>{
     const el=$('t'+i);
     el.innerHTML=SG().tabIcon(i)+'<span>'+lbl+'</span><span class="dot" id="dot_'+i+'"></span>';

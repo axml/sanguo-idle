@@ -56,6 +56,10 @@ function ensureSvgDefs(){
     <linearGradient id="g-sky-fire" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#160f1d"/><stop offset="45%" stop-color="#5c1a16"/><stop offset="78%" stop-color="#c94b1c"/><stop offset="100%" stop-color="#ff9d3b"/></linearGradient>
     <linearGradient id="g-sky-mtn" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#234857"/><stop offset="45%" stop-color="#5d9498"/><stop offset="80%" stop-color="#bdd4c8"/><stop offset="100%" stop-color="#e4efe5"/></linearGradient>
     <linearGradient id="g-sky-palace" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#1c1933"/><stop offset="42%" stop-color="#4a2b3f"/><stop offset="76%" stop-color="#a8553b"/><stop offset="100%" stop-color="#eb9f5c"/></linearGradient>
+    <linearGradient id="g-horse-black" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#4b4e5c"/><stop offset="50%" stop-color="#20222b"/><stop offset="100%" stop-color="#0d0e14"/></linearGradient>
+    <linearGradient id="g-horse-white" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#ffffff"/><stop offset="55%" stop-color="#dfe9f0"/><stop offset="100%" stop-color="#9fb4c4"/></linearGradient>
+    <linearGradient id="g-horse-sand" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#f2c06b"/><stop offset="52%" stop-color="#c47a2e"/><stop offset="100%" stop-color="#6e3911"/></linearGradient>
+    <linearGradient id="g-horse-cyan" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#6ac4d9"/><stop offset="52%" stop-color="#2b6b88"/><stop offset="100%" stop-color="#123045"/></linearGradient>
   </defs></svg>`;
   document.body.insertBefore(wrap, document.body.firstChild);
 }
@@ -1065,6 +1069,133 @@ function encounterSVG(type){
   return `<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg">${m[type]||m.goldbag}</svg>`;
 }
 
+// 8 匹三国名马坐骑插画 SVG（viewBox="0 0 80 80"，全部复用 #sgDefs 渐变）
+function mountSVG(id){
+  const ink = '#22120a';
+  // 动态奔马基础轮廓辅助（面向右侧，四蹄腾空跃起，不同名马配独特姿态与特效）
+  const baseHorse = (coat, mane, tail, saddle, trim, extra, hooves) => `
+    <g stroke="${ink}" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round">
+      ${extra || ''}
+      <!-- 尾巴 -->
+      ${tail}
+      <!-- 后远腿 -->
+      <path d="M23 43 L16 55 L11 63 L16 65 L23 56 L29 45 Z" fill="${coat}"/>
+      <!-- 前远腿 -->
+      <path d="M47 41 L55 52 L65 56 L67 51 L58 47 L52 38 Z" fill="${coat}"/>
+      <!-- 躯干与胸颈 -->
+      <path d="M18 39 C20 30 33 28 45 31 L53 16 C56 12 63 14 68 20 L65 25 L59 24 L55 34 C57 42 52 48 44 47 L28 47 C21 47 17 44 18 39 Z" fill="${coat}"/>
+      <!-- 后近腿 -->
+      <path d="M26 42 L21 56 L17 65 L23 66 L28 57 L33 43 Z" fill="${coat}"/>
+      <!-- 前近腿 -->
+      <path d="M46 40 L52 54 L60 63 L65 60 L57 50 L53 38 Z" fill="${coat}"/>
+      <!-- 蹄部 -->
+      ${hooves || ''}
+      <!-- 鬃毛 -->
+      ${mane}
+      <!-- 鞍鞯与马具 -->
+      <path d="M31 31 C36 28 43 29 47 32 L45 43 C40 45 34 44 30 42 Z" fill="${saddle}"/>
+      <path d="M33 33 L45 34 M32 39 L44 40" stroke="${trim}" stroke-width="1.6" fill="none"/>
+      <path d="M51 35 L58 31 M47 30 L56 26" stroke="${trim}" stroke-width="1.5" fill="none"/>
+      <!-- 头部细节 -->
+      <path d="M58 15 L60 11 L63 15" fill="${coat}"/>
+      <path d="M62 20 L68 21" stroke="#1b0e08" stroke-width="1.2" opacity=".4"/>
+      <circle cx="60.5" cy="18.5" r="1.6" fill="#1c0d09"/>
+      <circle cx="61" cy="18" r="0.6" fill="#fff" stroke="none"/>
+      <path d="M65 22 L66.5 23.2" stroke="#1c0d09" stroke-width="1.2"/>
+      <path d="M56 22 Q61 24 65 24" stroke="${trim}" stroke-width="1.6" fill="none"/>
+    </g>`;
+
+  const m = {
+    // 快航：青碧踏浪神驹，跃过江波，银鞍
+    kuaihang: baseHorse(
+      'url(#g-horse-cyan)',
+      `<path d="M53 15 C46 15 44 23 48 29 C49 23 52 19 56 17 Z" fill="url(#g-white-robe)"/>`,
+      `<path d="M19 37 C10 34 6 42 12 49 C12 44 15 41 20 40 Z" fill="url(#g-white-robe)"/>`,
+      'url(#g-steel)', '#e0f7ff',
+      `<path d="M4 66 Q16 56 28 65 T52 65 T76 64 L76 76 L4 76 Z" fill="url(#g-water)" stroke="none" opacity=".82"/>
+       <path d="M8 65 Q18 59 29 66 Q41 59 53 66 Q64 59 74 65" fill="none" stroke="#d8ffff" stroke-width="2"/>`,
+      `<path d="M11 63 L16 65 L14 68 L9 66 Z M17 65 L23 66 L22 69 L16 68 Z M60 63 L65 60 L67 63 L62 66 Z M65 56 L67 51 L70 53 L68 58 Z" fill="url(#g-steel)"/>`
+    ),
+    // 的卢：雪白跃溪骏马，额点金星，翠玉鞍鞯
+    dilu: baseHorse(
+      'url(#g-horse-white)',
+      `<path d="M53 15 C46 14 43 22 47 29 C49 23 51 19 56 17 Z" fill="url(#g-cyan)"/>`,
+      `<path d="M19 36 C10 31 5 40 12 48 C13 43 15 40 20 39 Z" fill="url(#g-cyan)"/>`,
+      'url(#g-jade)', 'url(#g-gold)',
+      `<circle cx="40" cy="40" r="32" fill="url(#g-jade)" opacity=".14" stroke="none"/>
+       <path d="M62 12 L64 7 L66 12 L71 13 L66 15 L64 19 L62 15 L58 13 Z" fill="#fff09a" stroke="none"/>`,
+      `<path d="M11 63 L16 65 L15 68 L10 66 Z M17 65 L23 66 L22 69 L16 68 Z M60 63 L65 60 L67 63 L62 66 Z M65 56 L67 51 L70 53 L68 58 Z" fill="url(#g-gold)"/>`
+    ),
+    // 绝影：乌夜疾影战马，紫蓝残影疾风纹
+    jueying: baseHorse(
+      'url(#g-horse-black)',
+      `<path d="M53 15 C44 13 40 21 46 30 C48 23 51 19 56 17 Z" fill="url(#g-purple)"/>`,
+      `<path d="M19 36 C7 31 3 41 11 49 C12 43 15 40 20 39 Z" fill="url(#g-purple)"/>`,
+      'url(#g-dark-robe)', 'url(#g-cyan)',
+      `<g stroke="#9d7bff" stroke-width="2.2" opacity=".75" fill="none">
+         <path d="M4 28 L24 28"/><path d="M2 36 L16 36"/><path d="M6 45 L18 45"/>
+       </g>
+       <circle cx="40" cy="40" r="30" fill="url(#g-purple)" opacity=".16" stroke="none"/>`,
+      `<path d="M11 63 L16 65 L15 68 L10 66 Z M17 65 L23 66 L22 69 L16 68 Z M60 63 L65 60 L67 63 L62 66 Z M65 56 L67 51 L70 53 L68 58 Z" fill="url(#g-purple)"/>`
+    ),
+    // 沙里飞：西凉金栗神驹，赤绸流带与黄沙弧光
+    shalifei: baseHorse(
+      'url(#g-horse-sand)',
+      `<path d="M53 15 C45 14 42 22 47 30 C49 24 51 19 56 17 Z" fill="url(#g-wood)"/>`,
+      `<path d="M19 36 C8 32 4 42 12 50 C13 44 15 40 20 39 Z" fill="url(#g-wood)"/>`,
+      'url(#g-crimson)', 'url(#g-gold)',
+      `<path d="M6 58 Q26 48 48 60 Q60 66 74 58" fill="none" stroke="url(#g-gold)" stroke-width="3" opacity=".6"/>
+       <path d="M50 32 Q32 24 14 18 Q24 27 42 36 Z" fill="url(#g-crimson)" opacity=".92"/>`,
+      `<path d="M11 63 L16 65 L15 68 L10 66 Z M17 65 L23 66 L22 69 L16 68 Z M60 63 L65 60 L67 63 L62 66 Z M65 56 L67 51 L70 53 L68 58 Z" fill="#4e2b10"/>`
+    ),
+    // 踏雪乌骓：墨黑虎躯四蹄雪白，青铜面甲与朱红马缨
+    wuzhui: baseHorse(
+      'url(#g-horse-black)',
+      `<path d="M53 15 C46 13 43 22 47 30 C49 23 51 19 56 17 Z" fill="#2c323f"/>
+       <path d="M55 15 L63 14 L67 22 L61 24 L57 20 Z" fill="url(#g-gold)"/>`,
+      `<path d="M19 36 C9 32 5 41 12 50 C13 44 15 40 20 39 Z" fill="#2c323f"/>`,
+      'url(#g-crimson)', 'url(#g-gold)',
+      `<path d="M53 31 Q58 37 54 44 L50 38 Z" fill="url(#g-crimson)"/>
+       <circle cx="40" cy="40" r="32" fill="url(#g-steel)" opacity=".12" stroke="none"/>`,
+      `<path d="M11 60 L18 62 L15 68 L9 65 Z M17 62 L24 63 L22 69 L15 68 Z M58 60 L65 57 L68 62 L61 65 Z M63 54 L67 50 L71 54 L66 58 Z" fill="url(#g-white-robe)"/>`
+    ),
+    // 照夜玉狮子：冰白夜光神驹，银蓝狮鬃，星辰光环
+    yushizi: baseHorse(
+      'url(#g-horse-white)',
+      `<path d="M54 14 C44 10 37 19 42 29 C45 27 46 31 48 31 C50 24 52 19 56 17 Z" fill="url(#g-cyan)"/>`,
+      `<path d="M19 36 C8 29 3 40 10 51 C14 48 14 43 20 40 Z" fill="url(#g-cyan)"/>`,
+      'url(#g-blue-robe)', '#fff4c2',
+      `<circle cx="40" cy="39" r="34" fill="url(#g-cyan)" opacity=".22" stroke="none"/>
+       <g fill="#fff8d6" stroke="none">
+         <circle cx="15" cy="18" r="2.2"/><circle cx="70" cy="14" r="1.8"/><circle cx="69" cy="43" r="2"/><circle cx="12" cy="60" r="1.5"/>
+       </g>`,
+      `<path d="M11 63 L16 65 L15 68 L10 66 Z M17 65 L23 66 L22 69 L16 68 Z M60 63 L65 60 L67 63 L62 66 Z M65 56 L67 51 L70 53 L68 58 Z" fill="url(#g-cyan)"/>`
+    ),
+    // 爪黄飞电：御用象牙白宝马，四蹄金黄，帝王金鞍红缰
+    zhaohuang: baseHorse(
+      'url(#g-horse-white)',
+      `<path d="M53 15 C45 12 40 21 46 30 C48 23 51 19 56 17 Z" fill="url(#g-gold)"/>`,
+      `<path d="M19 36 C9 30 4 41 11 50 C13 44 15 40 20 39 Z" fill="url(#g-gold)"/>`,
+      'url(#g-gold)', 'url(#g-crimson)',
+      `<circle cx="40" cy="40" r="33" fill="url(#g-gold)" opacity=".2" stroke="none"/>
+       <path d="M14 24 L20 14 L18 23 L26 17 L18 28 Z" fill="#fff2a6" stroke="none"/>`,
+      `<path d="M10 61 L17 63 L14 69 L8 66 Z M16 63 L24 64 L22 70 L15 68 Z M59 61 L66 58 L69 63 L62 66 Z M63 54 L68 49 L71 54 L66 59 Z" fill="url(#g-gold)"/>`
+    ),
+    // 赤兔马：赤红烈焰无双神驹，金焰鬃尾，踏火而生
+    chitu: baseHorse(
+      'url(#g-crimson)',
+      `<path d="M54 14 C44 8 38 18 44 30 C46 25 49 21 56 17 Z" fill="url(#g-fire)"/>`,
+      `<path d="M19 36 C6 28 1 40 9 52 C14 48 13 42 20 39 Z" fill="url(#g-fire)"/>`,
+      'url(#g-gold)', '#7c170e',
+      `<circle cx="40" cy="40" r="35" fill="url(#g-fire)" opacity=".22" stroke="none"/>
+       <path d="M9 65 Q14 58 19 65 Q23 59 27 66 Z" fill="url(#g-fire)" stroke="none" opacity=".9"/>
+       <path d="M57 62 Q63 53 69 61 Q66 67 60 66 Z" fill="url(#g-fire)" stroke="none" opacity=".9"/>`,
+      `<path d="M10 62 L17 64 L14 69 L9 66 Z M16 64 L23 65 L22 69 L15 68 Z M59 62 L66 59 L68 63 L62 66 Z M64 55 L68 50 L71 54 L67 59 Z" fill="url(#g-gold)"/>`
+    )
+  };
+  return `<svg viewBox="0 0 80 80" xmlns="http://www.w3.org/2000/svg">${m[id]||m.chitu}</svg>`;
+}
+
 // 导出到全局
 window.SGArt = {
   RASTER_HEROES,
@@ -1073,6 +1204,7 @@ window.SGArt = {
   enemyAvatarHTML,
   duelOppAvatarHTML,
   weaponSVG,
+  mountSVG,
   resIcon,
   tabIcon,
   techBadgeHTML,
