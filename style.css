@@ -67,15 +67,19 @@ body{
 /* 战斗场景 */
 #scene{
   position:relative;
-  height:36vh;
-  min-height:228px;
-  max-height:310px;
+  height:33vh;
+  min-height:214px;
+  max-height:280px;
   overflow:hidden;
   flex:none;
   touch-action:manipulation;
-  border-bottom:2px solid var(--gold-dim);
+  border-bottom:1.5px solid var(--gold-dim);
   box-shadow:inset 0 -18px 26px rgba(10,6,4,.65);
   background:#2a1912;
+  transition:box-shadow .3s;
+}
+#scene.buff-hot{
+  box-shadow:inset 0 0 26px rgba(255,205,70,.52),inset 0 -18px 26px rgba(10,6,4,.55);
 }
 #sceneBg{position:absolute;inset:0;z-index:0}
 #sceneBg .sbg{width:100%;height:100%;display:block}
@@ -136,13 +140,13 @@ body{
 #heroes{
   position:absolute;
   left:10px;
-  top:66px;
-  bottom:52px;
+  top:62px;
+  bottom:48px;
   z-index:3;
   display:flex;
   flex-direction:column;
   justify-content:center;
-  gap:5px;
+  gap:4px;
   pointer-events:none;
 }
 .slot{display:flex;align-items:center;gap:5px;transition:transform .14s cubic-bezier(.2,.9,.3,1.2)}
@@ -158,15 +162,15 @@ body{
   text-shadow:0 1px 2px #000;
   white-space:nowrap;
 }
-#heroes.many{gap:3px}
-#heroes.many .av{width:29px;height:29px}
+#heroes.many{gap:2px}
+#heroes.many .av{width:28px;height:28px}
 #heroes.many .slot-nm{font-size:10px;padding:0 4px}
 
 /* 左下军师小头像列 */
 #advStrip{
   position:absolute;
   left:10px;
-  bottom:18px;
+  bottom:16px;
   z-index:3;
   display:flex;
   align-items:center;
@@ -259,6 +263,162 @@ body{
   display:none;
   animation:pulseGold 1.6s infinite;
 }
+
+/* 生效增益胶囊 */
+#buffBar{
+  position:absolute;
+  top:80px;
+  left:50%;
+  transform:translateX(-50%);
+  z-index:4;
+  display:flex;
+  flex-wrap:wrap;
+  justify-content:center;
+  gap:4px;
+  max-width:44%;
+  pointer-events:none;
+}
+.bf-pill{
+  font-size:10px;
+  font-weight:800;
+  padding:2px 7px;
+  border-radius:999px;
+  background:rgba(36,16,8,.84);
+  border:1px solid var(--gold-bright);
+  color:#fff0a8;
+  text-shadow:0 1px 2px #000;
+  box-shadow:0 0 8px rgba(255,212,72,.45);
+  white-space:nowrap;
+}
+.bf-pill.rush{border-color:#ff9e4a;color:#ffe0a8}
+.bf-pill.wind{border-color:#7ce2ff;color:#ccf6ff}
+
+/* 主动军令条（虎符按钮） */
+#cmdBar{
+  display:grid;
+  grid-template-columns:repeat(3,1fr);
+  gap:6px;
+  padding:5px 8px;
+  background:linear-gradient(180deg,#2e160f 0%,#1d0f0a 100%);
+  border-bottom:1.5px solid var(--gold-dim);
+  box-shadow:0 2px 8px rgba(0,0,0,.45);
+  flex:none;
+  z-index:4;
+}
+.ord-btn{
+  position:relative;
+  height:40px;
+  border-radius:9px;
+  border:1.5px solid var(--gold-bright);
+  background:linear-gradient(180deg,#a63221 0%,#5e170f 100%);
+  color:#fff2cc;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:5px;
+  padding:0 6px 3px;
+  overflow:hidden;
+  box-shadow:0 2px 0 #3a0d08,0 0 10px rgba(229,184,75,.28);
+  transition:transform .08s,filter .15s;
+}
+.ord-btn:active{transform:translateY(1px) scale(.97)}
+.ord-btn .oi{width:20px;height:20px;flex:none}
+.ord-txt{display:flex;flex-direction:column;align-items:flex-start;line-height:1.1;min-width:0}
+.ord-nm{font-family:var(--font-serif);font-size:13px;font-weight:700;white-space:nowrap}
+.ord-st{font-size:10px;color:#ffe29c;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.ord-prog{
+  position:absolute;
+  left:0;bottom:0;height:3px;width:100%;
+  background:linear-gradient(90deg,#ffd859,#fff3b0);
+  transition:width .1s linear;
+}
+.ord-btn.ready{animation:pulseGold 2s infinite}
+.ord-btn.active{
+  border-color:#fff2a8;
+  background:linear-gradient(180deg,#d98a1a 0%,#7c3c09 100%);
+  box-shadow:0 0 14px rgba(255,220,90,.85);
+}
+.ord-btn.cd{
+  border-color:#695239;
+  background:linear-gradient(180deg,#2d221b 0%,#1d1511 100%);
+  color:#b8a58c;
+  box-shadow:none;
+}
+.ord-btn.cd .oi{opacity:.55;filter:grayscale(.6)}
+.ord-btn.cd .ord-st{color:#c9b497}
+.ord-btn.cd .ord-prog{background:linear-gradient(90deg,#8d682a,#c99b49)}
+.ord-btn.locked{
+  border-color:#4b3d31;
+  background:#221914;
+  color:#8f806e;
+  box-shadow:none;
+}
+.ord-btn.locked .oi{opacity:.35;filter:grayscale(1)}
+.ord-btn.locked .ord-st{color:#8f806e}
+.ord-btn.locked .ord-prog{width:0}
+
+/* 战场随机奇遇飞行层 */
+#encLayer{
+  position:absolute;
+  inset:0;
+  z-index:8;
+  pointer-events:none;
+  overflow:hidden;
+}
+.enc-node{
+  position:absolute;
+  width:58px;
+  pointer-events:auto;
+  cursor:pointer;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  touch-action:manipulation;
+}
+.enc-bob{
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  animation:encBob 1.3s ease-in-out infinite alternate;
+}
+.enc-art{
+  width:50px;height:50px;
+  border-radius:50%;
+  background:radial-gradient(circle,rgba(255,232,140,.45) 0%,rgba(255,180,50,.15) 62%,transparent 74%);
+  border:1.5px solid rgba(255,230,130,.75);
+  box-shadow:0 0 14px rgba(255,212,72,.8);
+  display:flex;align-items:center;justify-content:center;
+}
+.enc-art svg{width:46px;height:46px;display:block}
+.enc-lbl{
+  margin-top:1px;
+  font-size:10px;
+  font-weight:800;
+  padding:0 5px;
+  border-radius:999px;
+  background:rgba(42,16,8,.88);
+  border:1px solid var(--gold-bright);
+  color:#fff2bd;
+  white-space:nowrap;
+  text-shadow:0 1px 2px #000;
+}
+.enc-fly-r{animation:encFlyR 12s linear forwards}
+.enc-fly-l{animation:encFlyL 12s linear forwards}
+@keyframes encFlyR{from{left:-68px}to{left:calc(100% + 16px)}}
+@keyframes encFlyL{from{left:calc(100% + 16px)}to{left:-68px}}
+@keyframes encBob{from{transform:translateY(-6px)}to{transform:translateY(6px)}}
+.enc-burst{
+  position:absolute;
+  z-index:9;
+  width:30px;height:30px;
+  margin-left:-15px;margin-top:-15px;
+  border-radius:50%;
+  border:4px solid #fff0a6;
+  box-shadow:0 0 22px 6px #ffd23f;
+  pointer-events:none;
+  animation:encBurst .55s ease-out forwards;
+}
+@keyframes encBurst{to{transform:scale(3.4);opacity:0;border-width:1px}}
 
 /* 战斗特效 VFX */
 .fl{

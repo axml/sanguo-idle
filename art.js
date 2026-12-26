@@ -978,6 +978,93 @@ function bldSVG(id){
   return `<svg viewBox="0 0 80 80" xmlns="http://www.w3.org/2000/svg">${m[id]||m.hq}</svg>`;
 }
 
+// 主动军令图标（viewBox="0 0 24 24"）
+function orderIcon(id){
+  const m = {
+    charge: `<g stroke="#2a1308" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round">
+      <line x1="6" y1="21" x2="6" y2="3" stroke="url(#g-gold)" stroke-width="2.4"/>
+      <path d="M6 4 C11 3 15 6 20 5 L17 9.5 L20 14 C15 15 11 12 6 13 Z" fill="url(#g-crimson)"/>
+      <path d="M9 8.5 L14 8.5" stroke="#ffe599" stroke-width="1.4"/>
+      <circle cx="6" cy="3" r="1.6" fill="url(#g-gold)"/>
+    </g>`,
+    fire: `<g stroke="#2a1308" stroke-width="1.2" stroke-linejoin="round" stroke-linecap="round">
+      <path d="M4 17 L16 5 M9 20 L20 9 M3 11 L11 3" stroke="url(#g-gold)" stroke-width="1.8"/>
+      <path d="M16 5 L19 4 L18 7 Z M20 9 L22 7 L21 11 Z M11 3 L14 2 L13 5 Z" fill="#fff2b2"/>
+      <path d="M13 6 C14 3 18 2 18 6 C16 8 13 9 13 6 Z" fill="url(#g-fire)"/>
+      <path d="M15 11 C17 7 21 6 21 11 C19 13 15 14 15 11 Z" fill="url(#g-fire)"/>
+    </g>`,
+    morale: `<g stroke="#2a1308" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round">
+      <ellipse cx="12" cy="12" rx="7.5" ry="6.5" fill="url(#g-crimson)"/>
+      <ellipse cx="12" cy="12" rx="5.2" ry="4.5" fill="url(#g-gold)"/>
+      <circle cx="12" cy="12" r="1.8" fill="#a8281c"/>
+      <line x1="4" y1="19" x2="10" y2="14" stroke="#f0c24d" stroke-width="2"/>
+      <line x1="20" y1="19" x2="14" y2="14" stroke="#f0c24d" stroke-width="2"/>
+      <circle cx="4" cy="19" r="1.5" fill="#fff2a8"/><circle cx="20" cy="19" r="1.5" fill="#fff2a8"/>
+    </g>`
+  };
+  return `<svg class="oi" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">${m[id]||m.charge}</svg>`;
+}
+
+// 5 种战场随机奇遇矢量插画（viewBox="0 0 64 64"）
+function encounterSVG(type){
+  const ink = '#24130a';
+  const m = {
+    // 运粮车：木车+金元宝+粮袋
+    cart: `<g stroke="${ink}" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round">
+      <line x1="6" y1="36" x2="18" y2="36" stroke="url(#g-wood)" stroke-width="3.2"/>
+      <rect x="16" y="28" width="38" height="16" rx="3" fill="url(#g-wood)"/>
+      <path d="M19 28 C19 18 32 16 34 28 Z" fill="url(#g-field)"/>
+      <path d="M32 28 C34 15 48 16 51 28 Z" fill="url(#g-gold)"/>
+      <path d="M22 25 C22 20 29 20 29 25" fill="none" stroke="#fff3b2" stroke-width="1.4"/>
+      <ellipse cx="42" cy="21" rx="7" ry="3.6" fill="#fff0a6"/>
+      <rect x="18" y="34" width="34" height="3" fill="url(#g-gold)" stroke="none"/>
+      <circle cx="24" cy="46" r="8" fill="#5e3618"/>
+      <circle cx="24" cy="46" r="3" fill="url(#g-gold)"/>
+      <circle cx="46" cy="46" r="8" fill="#5e3618"/>
+      <circle cx="46" cy="46" r="3" fill="url(#g-gold)"/>
+    </g>`,
+    // 赤兔马：奔腾赤红烈马+金鬃流焰
+    chitu: `<g stroke="${ink}" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round">
+      <path d="M10 38 C4 34 6 24 16 26 C12 31 14 36 10 38 Z" fill="url(#g-fire)"/>
+      <path d="M16 34 C19 26 30 24 41 26 L46 15 C51 11 56 15 58 21 L52 24 L47 34 L53 45 L47 47 L42 38 L29 38 L23 48 L17 46 L21 37 Z" fill="url(#g-crimson)"/>
+      <path d="M40 24 C40 16 47 10 53 12 C49 16 46 21 46 26 Z" fill="url(#g-gold)"/>
+      <path d="M47 17 L50 18" stroke="#fff" stroke-width="1.8"/>
+      <circle cx="51" cy="18" r="1.4" fill="#1e0b08"/>
+      <path d="M29 31 L39 31" stroke="url(#g-gold)" stroke-width="2.4"/>
+      <path d="M22 47 L26 51 M48 46 L52 50" stroke="#ffe580" stroke-width="2.2"/>
+    </g>`,
+    // 南华仙卷：青金光芒古卷+祥云
+    scroll: `<g stroke="${ink}" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round">
+      <circle cx="32" cy="32" r="23" fill="url(#g-cyan)" opacity=".28" stroke="none"/>
+      <rect x="14" y="18" width="36" height="28" rx="4" fill="#f7e2a8" transform="rotate(-8 32 32)"/>
+      <rect x="10" y="14" width="8" height="36" rx="4" fill="url(#g-gold)" transform="rotate(-8 14 32)"/>
+      <rect x="46" y="14" width="8" height="36" rx="4" fill="url(#g-gold)" transform="rotate(-8 50 32)"/>
+      <path d="M23 26 L40 24 M24 32 L41 30 M25 38 L37 37" stroke="#2c7a58" stroke-width="2"/>
+      <path d="M18 52 C22 48 28 50 31 53 C36 49 44 50 47 54" fill="none" stroke="#a6f5ff" stroke-width="2.2"/>
+    </g>`,
+    // 陨铁宝匣：玄铁金边宝箱+电芒
+    ironbox: `<g stroke="${ink}" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round">
+      <rect x="11" y="25" width="42" height="27" rx="4" fill="url(#g-iron)"/>
+      <path d="M9 28 C9 16 20 12 32 12 C44 12 55 16 55 28 Z" fill="url(#g-steel)"/>
+      <rect x="11" y="25" width="42" height="5" fill="url(#g-gold)"/>
+      <rect x="28" y="24" width="8" height="12" rx="2" fill="url(#g-gold)"/>
+      <circle cx="32" cy="30" r="1.8" fill="#2a160c"/>
+      <path d="M18 14 L15 7 M32 10 L32 3 M46 14 L49 7" stroke="#9be7ff" stroke-width="2.4"/>
+      <circle cx="20" cy="40" r="2.2" fill="url(#g-gold)"/><circle cx="44" cy="40" r="2.2" fill="url(#g-gold)"/>
+    </g>`,
+    // 财神锦囊：朱红金线锦囊+元宝
+    goldbag: `<g stroke="${ink}" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round">
+      <path d="M24 18 L20 10 L29 14 L32 8 L35 14 L44 10 L40 18 Z" fill="url(#g-gold)"/>
+      <path d="M22 19 C10 26 10 50 22 54 C28 56 36 56 42 54 C54 50 54 26 42 19 Z" fill="url(#g-crimson)"/>
+      <path d="M21 20 Q32 25 43 20" fill="none" stroke="url(#g-gold)" stroke-width="3.2"/>
+      <circle cx="32" cy="38" r="10" fill="url(#g-gold)"/>
+      <rect x="28.5" y="34.5" width="7" height="7" fill="#9c2217" stroke="url(#g-gold)" stroke-width="1"/>
+      <path d="M40 24 Q45 27 46 33" fill="none" stroke="#ff9a7a" stroke-width="1.6" opacity=".7"/>
+    </g>`
+  };
+  return `<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg">${m[type]||m.goldbag}</svg>`;
+}
+
 // 导出到全局
 window.SGArt = {
   RASTER_HEROES,
@@ -989,6 +1076,8 @@ window.SGArt = {
   resIcon,
   tabIcon,
   techBadgeHTML,
+  orderIcon,
+  encounterSVG,
   battleBgSVG,
   chapterTint,
   BASE_POS,

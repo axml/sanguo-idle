@@ -190,9 +190,12 @@ function atk(id){
   a*=1+0.15*tl('forge');
   a*=1+advFm('atk');
   if(E.wind>0)a*=1.3+0.07*((S.adv.zhuge||{}).sc||0);
+  if(E.ordDur&&E.ordDur.morale>0)a*=1.8;
+  if(E.frenzy>0)a*=2;
   return a;
 }
 function dps(){return S.team.reduce((s,i)=>H(i)?s+atk(i):s,0)}
+function displayDps(){return dps()*(E.ordDur&&E.ordDur.charge>0?2:1)}
 function isBoss(st){return st%10==0}
 function area(st){return Math.min(Math.floor((st-1)/10),15)}
 function mhp(st){return 12*Math.pow(1.2,st-1)*(isBoss(st)?10:1)}
@@ -544,13 +547,185 @@ function sfx(n){if(!sfxOn||!AC||AC.state!=='running')return;const t=AC.currentTi
  case'ult':tone(100,t,.6,'sawtooth',.4,0,400);noise(t,.4,.6,1000);tone(1200,t+.1,.4,'square',.2);break;
  case'pick':tone(500,t,.1,'triangle',.3);break;
  case'fail':[330,262].forEach((f,i)=>tone(f,t+i*.2,.3,'sawtooth',.2));break;
+ case'order':tone(196,t,.5,'sawtooth',.28,0,262);tone(130,t,.4,'sine',.9,0,50);noise(t,.2,.35,420);tone(294,t+.18,.45,'triangle',.3);break;
+ case'luck':[523,659,784,988,1047,1319].forEach((f,i)=>tone(f,t+i*.065,.22,'triangle',.32));break;
  }}
 function updAudioBtn(){$('musBtn').textContent=musicOn?'🎵':'🔇';$('sfxBtn').textContent=sfxOn?'🔊':'🔈';$('musBtn').style.opacity=musicOn?1:.5;$('sfxBtn').style.opacity=sfxOn?1:.5}
 function startAudio(){if(!ac())return;if(musicOn)startBgm()}
 
 // ===== 战斗与特效 =====
-let E={hp:1,max:1,boss:false,time:0,cd:{},cnt:{},wind:0,lastArea:-1};
-let lastCutIn=0;
+let E={hp:1,max:1,boss:false,time:0,cd:{},cnt:{},wind:0,lastArea:-1,ordCd:{},ordDur:{},frenzy:0,goldRush:0,enc:null,encNext:25+Math.random()*13};
+let lastCutIn=0,lastBuffHTML='';
+
+// ===== 主动军令 =====
+const ORDERS=[
+  {id:'charge',n:'全军冲锋',dur:10,cd:45,req:()=>true,lock:''},
+  {id:'fire',n:'火攻齐射',dur:0,cd:60,req:()=>S.stage>=10||Object.keys(S.weapons).length>0,lock:'第10关解锁'},
+  {id:'morale',n:'鼓舞士气',dur:12,cd:75,req:()=>bl('hq')>=2||S.stage>=20,lock:'府2级/20关'}
+];
+function initCmdBar(){
+  const bar=$('cmdBar');if(!bar)return;
+  bar.innerHTML=ORDERS.map(o=>`<button class="ord-btn" id="ord_${o.id}" onclick="useOrder('${o.id}')">${SG().orderIcon(o.id)}<span class="ord-txt"><span class="ord-nm">${o.n}</span><span class="ord-st" id="osts_${o.id}"></span></span><span class="ord-prog" id="oprg_${o.id}"></span></button>`).join('');
+}
+function useOrder(id){
+  const o=ORDERS.find(x=>x.id===id);if(!o)return;
+  if(!o.req())return toast('未解锁：'+o.lock);
+  if(E.ordCd[id]>0)return toast(o.n+' 冷却中（'+Math.ceil(E.ordCd[id])+'秒）');
+  if(duelOpen())return toast('单挑结束后再下军令吧！');
+  E.ordCd[id]=o.cd;
+  sfx('order');shakeScene();
+  if(id==='charge'){
+    E.ordDur.charge=o.dur;
+    fl('🚩 全军冲锋！攻速×2',42,108,'#ffe066','ult');
+    toast('🚩 全军冲锋！10秒内全军攻速翻倍！');
+  }else if(id==='fire'){
+    toast('🔥 火攻齐射！万箭齐发！');
+    const waveDmg=Math.max(5,dps()*3);
+    for(let i=0;i<5;i++){
+      setTimeout(()=>{
+        spawnSlash('#ff8830');
+        damage(waveDmg,true,'#ff9b3d',i===0?'🔥火攻齐射':'');
+      },i*110);
+    }
+  }else if(id==='morale'){
+    E.ordDur.morale=o.dur;
+    fl('🥁 鼓舞士气！战力暴涨',34,108,'#ffe066','ult');
+    toast('🥁 鼓舞士气！12秒攻击×1.8、暴击+35%、金币×2！');
+  }
+  refreshOrders();refreshBuffs();refresh();
+}
+function orderTick(dt){
+  ORDERS.forEach(o=>{
+    if(E.ordDur[o.id]>0)E.ordDur[o.id]=Math.max(0,E.ordDur[o.id]-dt);
+    if(E.ordCd[o.id]>0)E.ordCd[o.id]=Math.max(0,E.ordCd[o.id]-dt);
+  });
+}
+function refreshOrders(){
+  ORDERS.forEach(o=>{
+    const el=$('ord_'+o.id),st=$('osts_'+o.id),pr=$('oprg_'+o.id);
+    if(!el||!st||!pr)return;
+    const unl=o.req(),dur=E.ordDur[o.id]||0,cd=E.ordCd[o.id]||0;
+    if(!unl){el.className='ord-btn locked';st.textContent=o.lock;pr.style.width='0%';return}
+    if(dur>0){el.className='ord-btn active';st.textContent='生效 '+Math.ceil(dur)+'s';pr.style.width=(dur/o.dur*100)+'%';return}
+    if(cd>0){el.className='ord-btn cd';st.textContent='冷却 '+Math.ceil(cd)+'s';pr.style.width=((1-cd/o.cd)*100)+'%';return}
+    el.className='ord-btn ready';st.textContent='可释放';pr.style.width='100%';
+  });
+}
+
+// ===== 战场随机奇遇 =====
+const ENCOUNTERS=[
+  {id:'cart',n:'运粮车',w:28},
+  {id:'chitu',n:'赤兔马',w:22},
+  {id:'scroll',n:'南华仙卷',w:20},
+  {id:'ironbox',n:'陨铁宝匣',w:16},
+  {id:'goldbag',n:'财神锦囊',w:14}
+];
+function pickEncounter(){
+  const total=ENCOUNTERS.reduce((s,x)=>s+x.w,0);
+  let r=Math.random()*total;
+  for(const e of ENCOUNTERS){r-=e.w;if(r<=0)return e}
+  return ENCOUNTERS[0];
+}
+function clearEncounterDOM(){
+  const old=$('encNode');if(old)old.remove();
+  E.enc=null;
+}
+function spawnEncounter(forceType){
+  clearEncounterDOM();
+  const layer=$('encLayer');if(!layer)return;
+  const def=(forceType&&ENCOUNTERS.find(x=>x.id===forceType))||pickEncounter();
+  const fromLeft=Math.random()<0.5;
+  const topPct=(26+Math.random()*26).toFixed(1);
+  const node=document.createElement('div');
+  node.id='encNode';
+  node.className='enc-node '+(fromLeft?'enc-fly-r':'enc-fly-l');
+  node.style.top=topPct+'%';
+  node.innerHTML=`<div class="enc-bob"><div class="enc-art">${SG().encounterSVG(def.id)}</div><div class="enc-lbl">${def.n}</div></div>`;
+  node.addEventListener('pointerdown',ev=>ev.stopPropagation());
+  node.addEventListener('click',catchEncounter);
+  layer.appendChild(node);
+  E.enc={def,ttl:12.2};
+}
+function encBurst(x,y){
+  const b=document.createElement('div');b.className='enc-burst';
+  b.style.left=x+'px';b.style.top=y+'px';
+  $('scene').appendChild(b);setTimeout(()=>b.remove(),580);
+}
+function catchEncounter(ev){
+  if(ev){ev.stopPropagation();ev.preventDefault()}
+  if(!E.enc)return;
+  const def=E.enc.def;
+  const node=$('encNode'),sc=$('scene');
+  let bx=180,by=110;
+  if(node&&sc){
+    const r=node.getBoundingClientRect(),sr=sc.getBoundingClientRect();
+    bx=r.left-sr.left+r.width/2;by=r.top-sr.top+r.height/2;
+  }
+  clearEncounterDOM();
+  encBurst(bx,by);
+  sfx('luck');shakeScene();
+  const st=Math.max(1,isBoss(S.stage)?S.stage-1:S.stage);
+  const goldMul=1+0.2*tl('trade')+advFm('gold');
+  const r=rates(),cap=capRes(),R=S.base.res;
+  let msg='',ft='';
+  if(def.id==='cart'){
+    const g=Math.ceil(mgold(st)*25*goldMul);
+    const fd=Math.max(0,Math.min(cap-R.food,Math.max(60,Math.floor(r.food*60))));
+    const wd=Math.max(0,Math.min(cap-R.wood,Math.max(60,Math.floor(r.wood*60))));
+    S.gold+=g;R.food+=fd;R.wood+=wd;
+    ft=`+${fmt(g)}金币`;msg=`运粮车：金币+${fmt(g)}、粮草+${fmt(fd)}、木材+${fmt(wd)}`;
+  }else if(def.id==='chitu'){
+    E.frenzy=20;
+    ft='赤兔狂暴！攻击×2';msg='赤兔马现身！20秒内全军攻击翻倍！';
+  }else if(def.id==='scroll'){
+    const scAdd=Math.max(0,Math.min(cap-R.scroll,Math.max(25,Math.floor(r.scroll*90))));
+    const snAdd=Math.max(0,Math.min(cap-R.stone,Math.max(60,Math.floor(r.stone*60))));
+    R.scroll+=scAdd;R.stone+=snAdd;
+    ft=`竹简+${fmt(scAdd)}`;msg=`南华仙卷：竹简+${fmt(scAdd)}、石料+${fmt(snAdd)}`;
+  }else if(def.id==='ironbox'){
+    const ir=Math.max(15,Math.ceil(S.stage*2.5));
+    const g=Math.ceil(mgold(st)*10*goldMul);
+    S.iron=Math.round((S.iron+ir)*10)/10;S.gold+=g;
+    ft=`铁矿+${fmt(ir)}`;msg=`陨铁宝匣：铁矿+${fmt(ir)}、金币+${fmt(g)}`;
+  }else{
+    const g=Math.ceil(mgold(st)*15*goldMul);
+    S.gold+=g;E.goldRush=20;
+    ft='天降横财！金币×3';msg=`财神锦囊：金币+${fmt(g)}，20秒杀敌金币×3！`;
+  }
+  fl(ft,Math.max(24,Math.min(220,bx-40)),Math.max(36,by-10),'#fff08a','ult');
+  toast('✨ '+msg);
+  E.encNext=55+Math.random()*35;
+  refreshBuffs();refresh();
+}
+function encTick(dt){
+  if(E.frenzy>0)E.frenzy=Math.max(0,E.frenzy-dt);
+  if(E.goldRush>0)E.goldRush=Math.max(0,E.goldRush-dt);
+  if(E.enc){
+    E.enc.ttl-=dt;
+    if(E.enc.ttl<=0){clearEncounterDOM();E.encNext=55+Math.random()*35}
+  }else{
+    E.encNext-=dt;
+    if(E.encNext<=0)spawnEncounter();
+  }
+}
+function refreshBuffs(){
+  const pills=[];
+  if(E.ordDur.charge>0)pills.push(`<span class="bf-pill">攻速×2 ${Math.ceil(E.ordDur.charge)}s</span>`);
+  if(E.ordDur.morale>0)pills.push(`<span class="bf-pill">士气×1.8 ${Math.ceil(E.ordDur.morale)}s</span>`);
+  if(E.frenzy>0)pills.push(`<span class="bf-pill rush">赤兔×2 ${Math.ceil(E.frenzy)}s</span>`);
+  if(E.goldRush>0)pills.push(`<span class="bf-pill rush">金币×3 ${Math.ceil(E.goldRush)}s</span>`);
+  if(E.wind>0)pills.push(`<span class="bf-pill wind">东风 ${Math.ceil(E.wind)}s</span>`);
+  const html=pills.join('');
+  if(html!==lastBuffHTML){const bb=$('buffBar');if(bb)bb.innerHTML=html;lastBuffHTML=html}
+  const sc=$('scene');if(sc)sc.classList.toggle('buff-hot',pills.length>0);
+}
+function resetBattleBuffs(){
+  E.ordCd={};E.ordDur={};E.frenzy=0;E.goldRush=0;E.wind=0;
+  clearEncounterDOM();
+  E.encNext=25+Math.random()*13;
+  refreshOrders();refreshBuffs();
+}
+
 function spawnSlash(col){
   const eb=$('enemyBox');if(!eb)return;
   const s=document.createElement('div');s.className='slash';
@@ -625,7 +800,8 @@ function damage(d,crit,col,label){
 }
 function kill(){
   const st=S.stage,b=isBoss(st);
-  S.gold+=mgold(st)*(1+0.2*tl('trade')+advFm('gold'));
+  const gBoost=(E.ordDur.morale>0?2:1)*(E.goldRush>0?3:1);
+  S.gold+=mgold(st)*(1+0.2*tl('trade')+advFm('gold'))*gBoost;
   S.iron+=Math.ceil(st/4)*(b?5:1)*0.2>=1?Math.ceil(st/4)*(b?5:1)*0.2:0.2;
   S.iron+=advFm('iron')*Math.ceil(st/4)*0.2*(b?5:1);
   S.iron=Math.round(S.iron*10)/10;
@@ -647,15 +823,19 @@ function showWeapon(w){
   modal(`<h3>🎁 获得神兵！</h3><div style="display:flex;justify-content:center;margin:8px 0"><div class="wbox" style="width:92px;height:92px">${SG().weaponSVG(w.id)}</div></div><div style="text-align:center"><b style="font-size:19px;color:#ffe48a">${w.n}</b></div><p>${w.s}</p><p>专属武将：<b>${f.n}</b>（装备后威力翻倍！）</p><button class="btn" style="width:100%" onclick="closeM()">收入武库</button>`);
 }
 function tick(){
-  const dt=0.1;produce(dt);if(duelOpen())return;autoDrum(dt);advTick(dt);
+  const dt=0.1;produce(dt);
+  const en=$('encNode');if(en)en.style.animationPlayState=duelOpen()?'paused':'running';
+  if(duelOpen())return;
+  orderTick(dt);encTick(dt);autoDrum(dt);advTick(dt);
   const tm=$('timer');
   if(E.boss){
     E.time-=dt;tm.className='boss';tm.textContent='首领限时 '+Math.max(0,Math.ceil(E.time))+' 秒';
     if(E.time<=0){toast('首领太强了，先变强再来！');sfx('fail');S.stage--;S.kills=0;S.hold=true;spawn();refresh();return}
   }else{tm.className='';tm.textContent='进度 '+S.kills+'/5'}
+  const spd=E.ordDur.charge>0?2:1;
   S.team.forEach(id=>{
     const h=H(id);if(!h)return;
-    E.cd[id]=(E.cd[id]||Math.random())-dt;
+    E.cd[id]=(E.cd[id]||Math.random())-dt*spd;
     if(E.cd[id]<=0){
       E.cd[id]=1;
       const u=$('u_'+id);if(u){u.classList.add('hit');setTimeout(()=>u.classList.remove('hit'),140)}
@@ -665,7 +845,8 @@ function tick(){
         if(u){u.classList.add('casting');setTimeout(()=>u.classList.remove('casting'),400)}
         damage(atk(id)*(4+0.5*tl('ultdmg'))*(1+advFm('ult')),true,'#ffe066','💥'+h.sk);
       }else{
-        const crit=Math.random()<0.15+0.03*tl('strategy')+advFm('crit');
+        const critChance=0.15+0.03*tl('strategy')+advFm('crit')+(E.ordDur.morale>0?0.35:0);
+        const crit=Math.random()<critChance;
         sfx(crit?'crit':'hit');
         if(crit)spawnSlash('#ffda75');
         damage(atk(id)*(crit?2:1),crit);
@@ -675,6 +856,7 @@ function tick(){
   const pct=Math.max(0,Math.min(100,E.hp/E.max*100));
   $('ehp').style.width=pct+'%';
   $('ehpTxt').textContent=fmt(Math.max(0,E.hp))+' / '+fmt(E.max);
+  refreshOrders();refreshBuffs();
   refresh();
 }
 function grantMissing(){let n=0;WEAPONS.forEach((w,i)=>{if(!S.weapons[w.id]&&S.stage>(i+1)*10){S.weapons[w.id]=1;n++}});if(n)setTimeout(()=>toast('🎁 补发了 '+n+' 件之前错过的兵器！'),600)}
@@ -842,7 +1024,7 @@ function updateDots(){
   setDot('dot_tech',canTech);
 }
 function refresh(){
-  $('gold').textContent=fmt(S.gold);$('iron').textContent=fmt(S.iron);$('dps').textContent=fmt(dps());
+  $('gold').textContent=fmt(S.gold);$('iron').textContent=fmt(S.iron);$('dps').textContent=fmt(displayDps());
   if(tab==0){
     HEROES.forEach(x=>{
       const b=$('up_'+x.id);
@@ -923,7 +1105,8 @@ function openHelp(){
     ③ <b>单挑</b>获胜觉醒：攻击×3、称号与炫酷绝技。<br>
     ④ <b>羁绊</b>与<b>军师</b>（计谋/阵法）可大幅提升战力。<br>
     ⑤ <b>大本营</b>点击城池建筑即可建造/升级，研究科技。<br>
-    ⑥ 点击战场擂战鼓造成额外伤害，离线最多计 8 小时+。
+    ⑥ 点击战场擂战鼓造成额外伤害，离线最多计 8 小时+。<br>
+    ⑦ <b>军令</b>（冲锋/火攻/鼓舞）关键时刻翻盘；看到飞过的<b>奇遇</b>快点领奖励！
   </div>
   <hr style="border:none;border-top:1px solid #6b4a2f;margin:10px 0">
   <b style="font-size:13px;color:#ffe48a">存档导出 / 导入（换手机不怕丢）</b>
@@ -960,6 +1143,7 @@ function importSave(){
     migrate();
     grantMissing();
     E.lastArea=-1;
+    resetBattleBuffs();
     renderHeroes();
     spawn();
     save();
@@ -977,6 +1161,7 @@ function resetAll(){
   localStorage.removeItem('sg_v1');
   S=def();
   E.lastArea=-1;
+  resetBattleBuffs();
   renderHeroes();
   spawn();
   closeM();
@@ -997,10 +1182,11 @@ function initChrome(){
     el.innerHTML=SG().tabIcon(i)+'<span>'+lbl+'</span><span class="dot" id="dot_'+i+'"></span>';
     el.onclick=()=>{tab=i;render()};
   });
+  initCmdBar();
 }
 
 $('scene').addEventListener('click',e=>{
-  if(e.target.id=='bossBtn'||D)return;
+  if(e.target.id=='bossBtn'||D||(e.target.closest&&e.target.closest('.enc-node')))return;
   const r=$('scene').getBoundingClientRect();
   drumHit(false,e.clientX-r.left,e.clientY-r.top);
 });
@@ -1017,6 +1203,8 @@ grantMissing();
 offline();
 renderHeroes();
 spawn();
+refreshOrders();
+refreshBuffs();
 render();
 updAudioBtn();
 setInterval(tick,100);
