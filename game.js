@@ -737,6 +737,7 @@ function useOrder(id){
     const waveDmg=Math.max(5,dps()*3);
     for(let i=0;i<5;i++){
       setTimeout(()=>{
+        if(E.hp<=0||duelOpen())return;
         spawnSlash('#ff8830');
         damage(waveDmg,true,'#ff9b3d',i===0?'🔥火攻齐射':'');
       },i*110);
@@ -1040,7 +1041,7 @@ function offline(){
   const sec=Math.min((Date.now()-S.t)/1000,(8+tl('offline'))*3600);if(sec<60)return;
   const st=Math.max(1,isBoss(S.stage)?S.stage-1:S.stage);
   const ttk=mhp(st)/Math.max(1,displayDps())+1;const k=sec/ttk*0.5;
-  const g=Math.floor(k*mgold(st)*(1+0.2*tl('trade')+advFm('gold')+teamGoldBonus())),i=Math.round(k*Math.ceil(st/4)*0.2*(1+advFm('iron')*5)*10)/10;
+  const g=Math.floor(k*mgold(st)*(1+0.2*tl('trade')+advFm('gold')+teamGoldBonus())),i=Math.round(k*Math.ceil(st/4)*0.2*(1+advFm('iron'))*10)/10;
   const bg=offlineBase(sec);S.gold+=g;S.iron+=i;
   modal(`<h3>🏕 离线战报</h3><p>离开了 ${Math.floor(sec/60)} 分钟，大军仍在奋战：</p>
   <p style="display:flex;gap:14px;justify-content:center;font-weight:700"><span class="rp">${SG().resIcon('gold')}+${fmt(g+bg.gold)}</span><span class="rp">${SG().resIcon('iron')}+${fmt(i+bg.iron)}</span></p>

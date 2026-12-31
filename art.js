@@ -5,7 +5,8 @@
 const RASTER_HEROES = new Set([
   'liubei','sunquan','caocao','xiahoudun','jiangwei','zhangliao',
   'weiyan','ganning','taishici','huangzhong','zhaoyun','sunce',
-  'xuchu','machao'
+  'xuchu','dianwei','machao','guanyu','zhangfei','lvbu',
+  'luxun','zhouyu','simayi','pangtong','guojia','zhuge'
 ]);
 
 const FACTION_META = {
