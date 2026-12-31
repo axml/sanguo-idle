@@ -432,12 +432,12 @@ function avatarHTML(id, opts){
 }
 
 // 敌方头像（指定著名人物首领直接复用真头像）
-const BOSS_CHAR_MAP = { 6: 'zhangliao', 9: 'luxun', 12: 'simayi' };
+const BOSS_CHAR_MAP = { 6: 'zhangliao', 9: 'luxun', 12: 'simayi', 16: 'caocao', 18: 'lvbu' };
 function enemyAvatarHTML(areaIdx, boss){
   if(boss && BOSS_CHAR_MAP[areaIdx]){
     return avatarHTML(BOSS_CHAR_MAP[areaIdx], { size:'lg', boss:true });
   }
-  const kind = boss ? (areaIdx >= 14 ? 'demon' : 'warlord') : (areaIdx % 2 === 1 ? 'cavalry' : 'soldier');
+  const kind = boss ? (areaIdx === 19 ? 'demon' : 'warlord') : (areaIdx % 2 === 1 ? 'cavalry' : 'soldier');
   return `<div class="av av-enemy ${boss?'is-boss':''}">${enemySVG(kind)}</div>`;
 }
 
@@ -680,18 +680,20 @@ function techBadgeHTML(t){
   return `<div class="tbadge ${rim}"><svg viewBox="0 0 24 24">${sym}</svg></div>`;
 }
 
-// 4 套战斗全景 SVG 背景，映射到 16 个战役章节
+// 4 套战斗全景 SVG 背景，映射到 20 个战役章节（200关后循环轮换）
 const CHAPTER_THEME = [
   'plains','plains','palace','plains',
   'mountain','fire','palace','mountain',
   'mountain','fire','mountain','plains',
-  'palace','mountain','palace','fire'
+  'palace','mountain','palace','mountain',
+  'fire','mountain','palace','fire'
 ];
 const CHAPTER_TINT = [
   'rgba(180,145,45,.16)','rgba(110,70,50,.18)','rgba(90,50,25,.20)','rgba(65,110,55,.16)',
   'rgba(80,115,145,.18)','rgba(210,70,25,.20)','rgba(45,105,120,.20)','rgba(115,60,40,.18)',
   'rgba(45,95,125,.20)','rgba(195,85,25,.20)','rgba(50,120,65,.20)','rgba(115,110,60,.16)',
-  'rgba(70,60,110,.20)','rgba(60,70,105,.20)','rgba(140,105,35,.18)','rgba(120,30,65,.24)'
+  'rgba(70,60,110,.20)','rgba(60,70,105,.20)','rgba(140,105,35,.18)','rgba(45,110,145,.20)',
+  'rgba(180,85,35,.20)','rgba(120,85,45,.20)','rgba(165,45,35,.22)','rgba(135,35,70,.24)'
 ];
 function chapterTint(areaIdx){ return CHAPTER_TINT[areaIdx] || 'transparent'; }
 function battleBgSVG(areaIdx){
@@ -1010,7 +1012,7 @@ function orderIcon(id){
   return `<svg class="oi" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">${m[id]||m.charge}</svg>`;
 }
 
-// 5 种战场随机奇遇矢量插画（viewBox="0 0 64 64"）
+// 6 种战场随机奇遇矢量插画（viewBox="0 0 64 64"）
 function encounterSVG(type){
   const ink = '#24130a';
   const m = {
@@ -1065,6 +1067,19 @@ function encounterSVG(type){
       <circle cx="32" cy="38" r="10" fill="url(#g-gold)"/>
       <rect x="28.5" y="34.5" width="7" height="7" fill="#9c2217" stroke="url(#g-gold)" stroke-width="1"/>
       <path d="M40 24 Q45 27 46 33" fill="none" stroke="#ff9a7a" stroke-width="1.6" opacity=".7"/>
+    </g>`,
+    // 三国小考官（孔明锦囊）：翠玉金边锦囊+羽扇+问号
+    quiz: `<g stroke="${ink}" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round">
+      <circle cx="32" cy="34" r="24" fill="url(#g-cyan)" opacity=".26" stroke="none"/>
+      <path d="M42 22 C47 11 56 8 58 14 C55 20 50 25 44 27 Z" fill="url(#g-white-robe)"/>
+      <path d="M45 24 L54 14" stroke="#6aa2ab" stroke-width="1.2"/>
+      <path d="M23 19 L19 11 L28 15 L32 9 L36 15 L45 11 L41 19 Z" fill="url(#g-gold)"/>
+      <path d="M21 20 C9 27 9 50 21 55 C28 57 36 57 43 55 C55 50 55 27 43 20 Z" fill="url(#g-jade)"/>
+      <path d="M20 21 Q32 27 44 21" fill="none" stroke="url(#g-gold)" stroke-width="3.2"/>
+      <circle cx="32" cy="39" r="11.5" fill="url(#g-gold)"/>
+      <path d="M28.2 35.5 C28.2 32 35.8 32 35.8 35.8 C35.8 38.4 32 38.6 32 41.2" fill="none" stroke="#184730" stroke-width="2.6"/>
+      <circle cx="32" cy="44.8" r="1.7" fill="#184730" stroke="none"/>
+      <path d="M16 32 Q15 39 18 45" fill="none" stroke="#a6f5c9" stroke-width="1.5" opacity=".75"/>
     </g>`
   };
   return `<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg">${m[type]||m.goldbag}</svg>`;

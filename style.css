@@ -50,6 +50,7 @@ body{
 .rp{display:inline-flex;align-items:center;gap:3px;white-space:nowrap;text-shadow:0 1px 2px #000}
 .top-act{display:flex;align-items:center;gap:4px;flex:none}
 .ic{
+  position:relative;
   width:30px;height:30px;
   display:inline-flex;align-items:center;justify-content:center;
   border-radius:8px;
@@ -126,7 +127,12 @@ body{
 }
 #timer.boss{color:#ff8675;border:1px solid rgba(255,100,80,.45)}
 #bondBar{
+  position:relative;
+  z-index:4;
   font-size:11px;
+  padding:1px 6px;
+  pointer-events:auto;
+  cursor:pointer;
   color:#ffe79e;
   text-shadow:0 1px 3px #000;
   min-height:14px;
@@ -170,7 +176,7 @@ body{
 #advStrip{
   position:absolute;
   left:10px;
-  bottom:16px;
+  bottom:21px;
   z-index:3;
   display:flex;
   align-items:center;
@@ -237,11 +243,12 @@ body{
 
 #hint{
   position:absolute;
-  bottom:3px;
+  bottom:2px;
   left:0;right:0;
   z-index:3;
   text-align:center;
   font-size:11px;
+  line-height:15px;
   color:rgba(255,240,200,.82);
   text-shadow:0 1px 2px #000;
   pointer-events:none;
@@ -432,6 +439,8 @@ body{
   white-space:nowrap;
   font-variant-numeric:tabular-nums;
 }
+.fl.norm{font-size:15px;opacity:.86}
+.fl.crit{font-size:20px}
 .fl.ult{font-family:var(--font-serif);font-size:23px;letter-spacing:.5px}
 @keyframes floatUp{
   0%{transform:translateY(0) scale(.85);opacity:1}
@@ -755,6 +764,7 @@ button{font-family:inherit;cursor:pointer}
   text-align:center;
 }
 .sub .btn .dot{top:5px;right:8px}
+.ic .dot,.ic .dot.num{top:-4px;right:-4px}
 @keyframes dotPop{0%,100%{transform:scale(1)}50%{transform:scale(1.16)}}
 
 /* 批量升级切换条 */
@@ -1021,4 +1031,110 @@ textarea.save-box{
   .bnode-box{width:44px;height:44px}
   .bnode.is-hq .bnode-box{width:52px;height:52px}
   .av-md{width:48px;height:48px}
+}
+
+/* 武将页工具栏（一键配装 / 上阵优先） */
+.hero-tools{
+  display:flex;
+  justify-content:flex-end;
+  gap:6px;
+  margin:-2px 0 6px;
+}
+.hero-tools .btn{padding:4px 10px;margin-top:0;min-height:30px}
+
+/* 群雄功勋 & 说明弹窗标签 */
+.help-sub{margin:0 0 10px}
+.ach-grid{
+  display:grid;
+  grid-template-columns:repeat(3,1fr);
+  gap:6px;
+  margin-bottom:8px;
+}
+.ach-cell{
+  background:rgba(20,12,8,.72);
+  border:1px solid rgba(229,184,75,.35);
+  border-radius:9px;
+  padding:6px 4px;
+  text-align:center;
+  font-size:11px;
+  color:var(--muted);
+  line-height:1.35;
+}
+.ach-cell b{display:block;font-size:14px;color:var(--gold-bright);margin-top:1px;font-variant-numeric:tabular-nums}
+.ach-banner{
+  background:linear-gradient(180deg,rgba(128,72,22,.45),rgba(58,30,12,.68));
+  border:1.5px solid var(--gold);
+  border-radius:10px;
+  padding:8px 10px;
+  text-align:center;
+  font-size:12px;
+  margin-bottom:8px;
+  color:var(--cream);
+}
+.ach-banner b{color:var(--gold-bright)}
+.ach-meta{font-size:11px;color:var(--muted);text-align:center;margin:-2px 0 8px}
+.ach-card{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:8px;
+  padding:8px 9px;
+  margin-bottom:6px;
+  border-radius:10px;
+  background:rgba(32,20,13,.88);
+  border:1px solid rgba(141,104,42,.55);
+}
+.ach-card.claim{border-color:#ffd959;background:linear-gradient(180deg,rgba(98,64,20,.65),rgba(42,26,12,.9));box-shadow:0 0 10px rgba(255,212,72,.28)}
+.ach-card.done{border-color:rgba(90,175,120,.65);background:linear-gradient(180deg,rgba(32,56,42,.65),rgba(22,32,26,.85))}
+.ach-card.locked{opacity:.76}
+.ach-info{flex:1;min-width:0;font-size:12px;line-height:1.4}
+.ach-info b{font-size:13px;color:var(--cream)}
+.ach-prog{font-size:11px;color:var(--muted);margin-top:2px;font-variant-numeric:tabular-nums}
+
+/* 三国小考官问答弹窗 */
+.quiz-box{text-align:center}
+.quiz-q{
+  background:rgba(18,11,7,.72);
+  border:1.5px solid rgba(229,184,75,.5);
+  border-radius:12px;
+  padding:11px 12px;
+  margin:8px 0 10px;
+  font-size:15px;
+  font-weight:700;
+  color:var(--cream);
+  line-height:1.55;
+  text-align:left;
+}
+.quiz-opts{display:flex;flex-direction:column;gap:7px;margin-bottom:8px}
+.quiz-opt{
+  width:100%;
+  text-align:left;
+  padding:9px 12px;
+  border-radius:10px;
+  border:1.5px solid rgba(229,184,75,.55);
+  background:linear-gradient(180deg,#442c1c 0%,#2b1b11 100%);
+  color:var(--cream);
+  font-size:14px;
+  font-weight:700;
+  cursor:pointer;
+  transition:transform .08s,background .15s;
+}
+.quiz-opt:active{transform:scale(.98)}
+.quiz-opt.ok{border-color:#78e5a4;background:linear-gradient(180deg,#2c7c52 0%,#194c31 100%);color:#fff}
+.quiz-opt.bad{border-color:#ff7e6e;background:linear-gradient(180deg,#8b2b20 0%,#4e1711 100%);color:#ffdcd6}
+.quiz-opt:disabled{cursor:default;opacity:.95}
+.quiz-fact{
+  background:rgba(30,52,40,.6);
+  border:1px solid rgba(110,208,151,.55);
+  border-radius:10px;
+  padding:8px 10px;
+  font-size:12.5px;
+  line-height:1.55;
+  color:#e4f9ec;
+  text-align:left;
+  margin:8px 0 10px;
+}
+.quiz-rw{
+  display:flex;flex-wrap:wrap;justify-content:center;gap:10px;
+  font-weight:700;font-size:13px;margin:6px 0;color:var(--gold-bright);
 }

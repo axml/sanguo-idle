@@ -135,16 +135,16 @@ const ADV=[
  sch:{n:'借东风',cd:15,t:'wind',k:0,d:l=>'每15秒借来东风，6秒内全队攻击 ×'+(1.3+0.07*l).toFixed(2)},fm:{n:'八卦阵',t:'atk',k:.08,d:l=>'全体武将攻击 +'+l*8+'%'}}
 ];
 
-const AREAS=['黄巾之乱','虎牢关','宛城之战','官渡之战','长坂坡','赤壁之战','合肥之战','定军山','荆州之战','夷陵之战','南征孟获','北伐祁山','五丈原','灭蜀之战','三国归晋','无尽乱世'];
-const BOSSES=['张角','华雄','张绣','颜良文丑','曹纯','蔡瑁张允','张辽','夏侯渊','吕蒙','陆逊','孟获','曹真','司马懿','邓艾','司马炎','乱世魔王'];
-const MOBS=['黄巾兵','董卓军','张绣军','袁绍军','虎豹骑','水军','魏军','魏军弓手','吴军','蜀军','南蛮兵','魏军','魏军精锐','魏军','晋军','乱军'];
+const AREAS=['黄巾之乱','虎牢关','宛城之战','官渡之战','长坂坡','赤壁之战','合肥之战','定军山','荆州之战','夷陵之战','南征孟获','北伐祁山','五丈原','灭蜀之战','三国归晋','樊城水战','濡须口之战','汉中之战','白门楼终战','天下归心'];
+const BOSSES=['张角','华雄','张绣','颜良文丑','曹纯','蔡瑁张允','张辽','夏侯渊','吕蒙','陆逊','孟获','曹真','司马懿','邓艾','司马炎','庞德','曹操','徐晃','吕布','乱世霸主'];
+const MOBS=['黄巾兵','董卓军','张绣军','袁绍军','虎豹骑','水军','魏军','魏军弓手','吴军','蜀军','南蛮兵','魏军','魏军精锐','魏军','晋军','魏军水师','青州精兵','虎豹精骑','并州铁骑','霸王禁军'];
 const MV=['猛攻','格挡','奇袭'],MI=['⚔️','🛡️','💨'];
 
 const $=id=>document.getElementById(id);
 const SG=()=>window.SGArt;
 let S;
 
-function def(){return{gold:0,iron:0,stage:1,kills:0,hold:false,heroes:{liubei:1},team:['liubei'],weapons:{},wTier:{},equip:{},mounts:{},mountEq:{},awake:{},adv:{},ver:2,base:{lv:{hq:1},res:{food:40,wood:40,stone:0,scroll:0},tech:{}},t:Date.now(),play:0}}
+function def(){return{gold:0,iron:0,stage:1,kills:0,hold:false,heroes:{liubei:1},team:['liubei'],weapons:{},wTier:{},equip:{},mounts:{},mountEq:{},awake:{},adv:{},ach:{},stat:{quizOk:0,quizAll:0,perfCounter:0,encCatch:0},ver:2,base:{lv:{hq:1},res:{food:40,wood:40,stone:0,scroll:0},tech:{}},t:Date.now(),play:0}}
 function load(){
   try{
     const raw=localStorage.getItem('sg_v1');
@@ -160,6 +160,8 @@ function load(){
       S.mountEq=Object.assign({},o.mountEq||{});
       S.awake=Object.assign({},o.awake||{});
       S.adv=Object.assign({},o.adv||{});
+      S.ach=Object.assign({},o.ach||{});
+      S.stat=Object.assign({quizOk:0,quizAll:0,perfCounter:0,encCatch:0},o.stat||{});
       const ob=o.base||{};
       S.base={
         lv:Object.assign({hq:1},ob.lv||{}),
@@ -327,6 +329,7 @@ function atk(id){
   const ms=heroMountStats(id);
   if(ms.atk)a*=1+ms.atk;
   if(S.awake[id])a*=3;
+  a*=1+achAtkBonus();
   a*=1+bondPct(id);
   a*=1+0.15*tl('forge');
   a*=1+advFm('atk');
@@ -344,7 +347,7 @@ function teamGoldBonus(){return S.team.reduce((s,i)=>H(i)?s+wPerkVal(S.equip[i],
 function dps(){return S.team.reduce((s,i)=>H(i)?s+atk(i):s,0)}
 function displayDps(){return S.team.reduce((s,i)=>H(i)?s+atk(i)*heroSpd(i):s,0)}
 function isBoss(st){return st%10==0}
-function area(st){return Math.min(Math.floor((st-1)/10),15)}
+function area(st){const idx=Math.floor((st-1)/10);return idx<AREAS.length?idx:idx%AREAS.length}
 function mhp(st){return 12*Math.pow(1.2,st-1)*(isBoss(st)?10:1)}
 function mgold(st){return Math.ceil(2*Math.pow(1.17,st-1))*(isBoss(st)?5:1)}
 const MAX_STEP=500;
@@ -405,7 +408,7 @@ function castScheme(a,l){
   const t=a.sch.t,d=dps();
   sfx('ult');pulseAdv(a.id);showCutIn(a.id,a.sch.n,'军师计谋 · '+a.n);
   if(t=='burn'){spawnSlash('#ff8f32');damage(d*(a.sch.k+0.5*l)*(E.boss?1.5:1),true,'#ff9a3c','🔥'+a.sch.n)}
-  else if(t=='chain'){for(let i=0;i<3;i++)setTimeout(()=>{if(E.hp>0&&!duelOpen()){spawnSlash('#c78cff');damage(d*(0.8+0.1*l),true,'#d1a3ff',i==0?'⛓'+a.sch.n:'')}},i*250)}
+  else if(t=='chain'){for(let i=0;i<3;i++)setTimeout(()=>{if(E.hp>0&&!battleLocked()){spawnSlash('#c78cff');damage(d*(0.8+0.1*l),true,'#d1a3ff',i==0?'⛓'+a.sch.n:'')}},i*250)}
   else if(t=='coin'){const g=mgold(S.stage)*(5+2*l);S.gold+=g;fl('+'+fmt(g)+' 金币',60,115,'#ffe08a','ult')}
   else if(t=='delay'){if(E.boss){E.time+=2+0.5*l;fl('时间+'+(2+0.5*l)+'秒',50,115,'#9be7ff','ult')}else{spawnSlash('#7ad6ff');damage(d*2,true,'#9be7ff','🏯'+a.sch.n)}}
   else if(t=='wind'){E.wind=6;fl('全军攻击飙升！',50,115,'#9be7ff','ult')}
@@ -725,7 +728,7 @@ function useOrder(id){
   const o=ORDERS.find(x=>x.id===id);if(!o)return;
   if(!o.req())return toast('未解锁：'+o.lock);
   if(E.ordCd[id]>0)return toast(o.n+' 冷却中（'+Math.ceil(E.ordCd[id])+'秒）');
-  if(duelOpen())return toast('单挑结束后再下军令吧！');
+  if(battleLocked())return toast(D?'单挑结束后再下军令吧！':'先答完三国小考官的问题吧！');
   E.ordCd[id]=o.cd;
   sfx('order');shakeScene();
   if(id==='charge'){
@@ -737,7 +740,7 @@ function useOrder(id){
     const waveDmg=Math.max(5,dps()*3);
     for(let i=0;i<5;i++){
       setTimeout(()=>{
-        if(E.hp<=0||duelOpen())return;
+        if(E.hp<=0||battleLocked())return;
         spawnSlash('#ff8830');
         damage(waveDmg,true,'#ff9b3d',i===0?'🔥火攻齐射':'');
       },i*110);
@@ -769,12 +772,82 @@ function refreshOrders(){
 
 // ===== 战场随机奇遇 =====
 const ENCOUNTERS=[
-  {id:'cart',n:'运粮车',w:28},
-  {id:'chitu',n:'赤兔助阵',w:22},
-  {id:'scroll',n:'南华仙卷',w:20},
-  {id:'ironbox',n:'陨铁宝匣',w:16},
-  {id:'goldbag',n:'财神锦囊',w:14}
+  {id:'cart',n:'运粮车',w:24},
+  {id:'chitu',n:'赤兔助阵',w:20},
+  {id:'scroll',n:'南华仙卷',w:16},
+  {id:'ironbox',n:'陨铁宝匣',w:12},
+  {id:'goldbag',n:'财神锦囊',w:10},
+  {id:'quiz',n:'三国小考官',w:18}
 ];
+const QUIZ=[
+  {q:'刘备、关羽、张飞在哪里结拜成为兄弟？',opts:['桃园','赤壁','官渡'],ans:0,fact:'三人意气相投，在桃园结为异姓兄弟，誓同生死。'},
+  {q:'“温酒斩华雄”是哪位猛将的成名战？',opts:['赵云','关羽','黄忠'],ans:1,fact:'关羽请战时曹操斟了一杯热酒，回来时酒还是温的！'},
+  {q:'“人中吕布，马中赤兔”中的赤兔马，后来还追随过谁？',opts:['关羽','张飞','曹操'],ans:0,fact:'赤兔马天下第一，先后成为吕布和武圣关羽的坐骑。'},
+  {q:'长坂坡一声怒吼吓退追兵的是哪位武将？',opts:['马超','典韦','张飞'],ans:2,fact:'张飞立于当阳桥头横矛大喝，震得曹军不敢上前。'},
+  {q:'长坂坡“七进七出”怀抱幼主阿斗杀出重围的是？',opts:['赵云','姜维','魏延'],ans:0,fact:'赵云一身是胆，救回幼主后还夺得了曹操的青釭剑。'},
+  {q:'定军山一箭斩杀夏侯渊的蜀汉老将是谁？',opts:['黄忠','严颜','太史慈'],ans:0,fact:'老将黄忠百步穿杨，定军山之战震惊天下。'},
+  {q:'哪两位顶级军师被称为“卧龙、凤雏”？',opts:['诸葛亮和周瑜','诸葛亮和庞统','司马懿和郭嘉'],ans:1,fact:'江湖盛传“卧龙、凤雏，得一可安天下”。'},
+  {q:'赤壁之战中，是谁献上“连环计”让曹军战船连在一起？',opts:['庞统','陆逊','司马懿'],ans:0,fact:'战船被铁链锁住后，周瑜与诸葛亮用火攻大破曹军。'},
+  {q:'“既生瑜，何生亮”里的“瑜”指的是哪位东吴大都督？',opts:['周瑜','陆逊','吕蒙'],ans:0,fact:'周瑜文武双全、精通音律，赤壁之战指挥若定。'},
+  {q:'夷陵之战一把大火烧毁刘备七百里连营的东吴儒帅是？',opts:['甘宁','陆逊','孙策'],ans:1,fact:'陆逊书生出身，沉着冷静，抓住时机以火攻大胜。'},
+  {q:'“草船借箭”和“空城计”都体现了哪位军师的智慧？',opts:['诸葛亮','郭嘉','荀彧'],ans:0,fact:'诸葛亮羽扇纶巾，运筹帷幄，被尊称为“卧龙”。'},
+  {q:'合肥之战只带八百勇士冲入十万吴军的是哪位魏国名将？',opts:['夏侯惇','张辽','许褚'],ans:1,fact:'张辽威震逍遥津，连江东小孩夜里听到他的名字都不敢哭。'},
+  {q:'左眼被冷箭射中后“拔矢啖睛”的猛将是谁？',opts:['夏侯惇','典韦','曹仁'],ans:0,fact:'夏侯惇大喊“父精母血，不可弃也”，勇猛非凡。'},
+  {q:'宛城之战拼死保护曹操、使一对八十斤双铁戟的是？',opts:['许褚','典韦','徐晃'],ans:1,fact:'典韦被称为“古之恶来”，是曹操最忠诚的贴身卫士。'},
+  {q:'绰号“虎痴”、曾在渭水举马鞍替曹操挡箭的是谁？',opts:['许褚','张辽','庞德'],ans:0,fact:'许褚力大如牛，还曾赤膊大战西凉锦马超。'},
+  {q:'被称为“锦马超”、率领西凉铁骑的白袍银枪猛将是？',opts:['马超','赵云','吕布'],ans:0,fact:'马超曾在葭萌关与张飞挑灯夜战三百回合。'},
+  {q:'吕布手里那把两侧带月牙刃的华丽重兵器叫什么？',opts:['青龙偃月刀','方天画戟','丈八蛇矛'],ans:1,fact:'方天画戟配上赤兔马，让吕布成为三国第一猛将。'},
+  {q:'曹操的“十胜十败”论是哪位天才谋士提出的？',opts:['郭嘉','司马懿','贾诩'],ans:0,fact:'郭嘉人称“鬼才”，料事如神，深得曹操信任。'},
+  {q:'神亭岭与小霸王孙策单挑打成平手的东吴神射手是？',opts:['甘宁','太史慈','周瑜'],ans:1,fact:'太史慈重信义、善骑射，后来成为孙策得力爱将。'},
+  {q:'曾带一百骑兵夜袭曹营、全身而退的“锦帆贼”是谁？',opts:['甘宁','吕蒙','太史慈'],ans:0,fact:'孙权赞叹：“孟德有张辽，孤有甘兴霸！”'},
+  {q:'哪个名马曾在檀溪一跃三丈，救下刘备脱离险境？',opts:['绝影','的卢','爪黄飞电'],ans:1,fact:'的卢额头生有白斑，在危急关头跃过檀溪救了刘备。'},
+  {q:'原为魏将、后来继承诸葛亮遗志多次北伐的名将是？',opts:['姜维','魏延','关平'],ans:0,fact:'姜维人称“天水麒麟”，是蜀汉后期最重要的名将。'},
+  {q:'刘备“三顾茅庐”请出的军师是谁？',opts:['庞统','诸葛亮','司马懿'],ans:1,fact:'刘备说：“我有孔明，如鱼得水。”'},
+  {q:'主张出兵子午谷奇袭长安、镇守汉中多年的猛将是？',opts:['魏延','黄忠','张飞'],ans:0,fact:'魏延勇猛善战，在长沙迎黄忠一同归降刘备。'}
+];
+let Q=null,quizBag=[];
+function quizOpen(){return !!Q}
+function battleLocked(){return !!(D||Q)}
+function nextQuiz(){
+  if(!quizBag.length){
+    quizBag=QUIZ.map((_,i)=>i);
+    for(let i=quizBag.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));const t=quizBag[i];quizBag[i]=quizBag[j];quizBag[j]=t}
+  }
+  return QUIZ[quizBag.pop()];
+}
+function openQuiz(forceIdx){
+  const q=(typeof forceIdx==='number'&&QUIZ[forceIdx])?QUIZ[forceIdx]:nextQuiz();
+  Q={q,answered:false,chosen:-1};
+  const letters=['A','B','C'];
+  modal(`<div class="quiz-box"><h3>📜 三国小考官</h3><div style="display:flex;justify-content:center;margin:4px 0">${SG().avatarHTML('zhuge',{size:'lg',advisor:true})}</div><div class="quiz-q">${q.q}</div><div class="quiz-opts">${q.opts.map((o,i)=>`<button class="quiz-opt" onclick="answerQuiz(${i})">${letters[i]}. ${o}</button>`).join('')}</div><div class="small">答对拿金币+竹简+铁矿大礼，答错也有安慰奖哦！</div></div>`);
+}
+function answerQuiz(idx){
+  if(!Q||Q.answered)return;
+  Q.answered=true;Q.chosen=idx;
+  const q=Q.q,ok=idx===q.ans;
+  S.stat.quizAll=(S.stat.quizAll||0)+1;
+  const st=Math.max(1,isBoss(S.stage)?S.stage-1:S.stage);
+  const goldMul=1+0.2*tl('trade')+advFm('gold')+teamGoldBonus();
+  const r=rates(),cap=capRes(),R=S.base.res;
+  let g=0,scAdd=0,ir=0;
+  if(ok){
+    S.stat.quizOk=(S.stat.quizOk||0)+1;
+    g=Math.ceil(mgold(st)*35*goldMul);
+    scAdd=Math.max(0,Math.min(cap-R.scroll,Math.max(30,Math.floor(r.scroll*120))));
+    ir=Math.max(12,Math.ceil(S.stage*2));
+    S.gold+=g;R.scroll+=scAdd;S.iron=Math.round((S.iron+ir)*10)/10;
+    sfx('win');
+  }else{
+    g=Math.ceil(mgold(st)*10*goldMul);
+    scAdd=Math.max(0,Math.min(cap-R.scroll,Math.max(10,Math.floor(r.scroll*40))));
+    S.gold+=g;R.scroll+=scAdd;
+    sfx('pick');
+  }
+  const letters=['A','B','C'];
+  const rw=`<span class="rp">${SG().resIcon('gold')}+${fmt(g)}</span><span class="rp">${SG().resIcon('scroll')}+${fmt(scAdd)}</span>${ir?`<span class="rp">${SG().resIcon('iron')}+${fmt(ir)}</span>`:''}`;
+  modal(`<div class="quiz-box"><h3>${ok?'🎉 回答正确！':'💡 再记一个小典故！'}</h3><div class="quiz-q">${q.q}</div><div class="quiz-opts">${q.opts.map((o,i)=>`<button class="quiz-opt ${i===q.ans?'ok':(i===idx&&!ok?'bad':'')}" disabled>${letters[i]}. ${o}${i===q.ans?' ✅':(i===idx&&!ok?' ❌':'')}</button>`).join('')}</div><div class="quiz-rw">${rw}</div><div class="quiz-fact"><b>📖 小典故：</b>${q.fact}</div><button class="btn" style="width:100%" onclick="closeM()">${ok?'收下嘉奖':'涨知识了！'}</button></div>`);
+  save();refresh();
+}
 function pickEncounter(){
   const total=ENCOUNTERS.reduce((s,x)=>s+x.w,0);
   let r=Math.random()*total;
@@ -808,8 +881,9 @@ function encBurst(x,y){
 }
 function catchEncounter(ev){
   if(ev){ev.stopPropagation();ev.preventDefault()}
-  if(!E.enc)return;
+  if(!E.enc||battleLocked())return;
   const def=E.enc.def;
+  S.stat.encCatch=(S.stat.encCatch||0)+1;
   const node=$('encNode'),sc=$('scene');
   let bx=180,by=110;
   if(node&&sc){
@@ -818,6 +892,7 @@ function catchEncounter(ev){
   }
   clearEncounterDOM();
   encBurst(bx,by);
+  if(def.id==='quiz'){sfx('pick');E.encNext=55+Math.random()*35;openQuiz();refresh();return}
   sfx('luck');shakeScene();
   const st=Math.max(1,isBoss(S.stage)?S.stage-1:S.stage);
   const goldMul=1+0.2*tl('trade')+advFm('gold')+teamGoldBonus();
@@ -905,13 +980,13 @@ function showCutIn(id,title,sub){
   $('scene').appendChild(c);setTimeout(()=>c.remove(),1200);
 }
 function spawn(){
-  const st=S.stage,b=isBoss(st),ar=area(st);
+  const st=S.stage,b=isBoss(st),idx=Math.floor((st-1)/10),loop=Math.floor(idx/AREAS.length),ar=area(st);
   E.boss=b;E.max=E.hp=mhp(st);
   E.time=b?30+3*tl('bosstime')+advFm('boss'):0;
   const e=$('enemy');e.className=b?'boss':'';
   e.innerHTML=SG().enemyAvatarHTML(ar,b);
-  $('ename').textContent=(b?'首领 '+BOSSES[ar]:MOBS[ar])+' · 第'+st+'关';
-  $('stageName').textContent=AREAS[ar]+' · 第'+st+'关'+(S.hold?'（准备再战）':'');
+  $('ename').textContent=(b?(loop?'无尽首领 ':'首领 ')+BOSSES[ar]:MOBS[ar])+' · 第'+st+'关';
+  $('stageName').textContent=(loop?'无尽'+(loop>1?loop+'轮·':'·'):'')+AREAS[ar]+' · 第'+st+'关'+(S.hold?'（准备再战）':'');
   if(E.lastArea!==ar){
     $('sceneBg').innerHTML=SG().battleBgSVG(ar);
     $('sceneTint').style.background=`linear-gradient(180deg,rgba(15,10,8,.42) 0%,${SG().chapterTint(ar)} 45%,rgba(16,10,7,.75) 100%)`;
@@ -929,16 +1004,123 @@ function renderHeroes(){
   });
   updBond();renderAdvStrip();
 }
+
+// ===== 群雄功勋（成就图鉴） =====
+const ACH=[
+  {id:'st10',n:'初露锋芒',d:'通关第 10 关',prog:()=>[Math.min(10,Math.max(0,S.stage-1)),10],ok:()=>S.stage>10},
+  {id:'st50',n:'长坂坡突围',d:'通关第 50 关',prog:()=>[Math.min(50,Math.max(0,S.stage-1)),50],ok:()=>S.stage>50},
+  {id:'st100',n:'百关斩将',d:'通关第 100 关',prog:()=>[Math.min(100,Math.max(0,S.stage-1)),100],ok:()=>S.stage>100},
+  {id:'st150',n:'三分归晋',d:'通关第 150 关',prog:()=>[Math.min(150,Math.max(0,S.stage-1)),150],ok:()=>S.stage>150},
+  {id:'st200',n:'一统三国',d:'通关第 200 关，开启无尽轮换',prog:()=>[Math.min(200,Math.max(0,S.stage-1)),200],ok:()=>S.stage>200},
+  {id:'taoyuan',n:'桃园三结义',d:'招募刘备、关羽、张飞',prog:()=>[['liubei','guanyu','zhangfei'].filter(i=>S.heroes[i]).length,3],ok:()=>['liubei','guanyu','zhangfei'].every(i=>S.heroes[i])},
+  {id:'wuhu',n:'蜀汉五虎将',d:'集齐关羽、张飞、赵云、马超、黄忠',prog:()=>[['guanyu','zhangfei','zhaoyun','machao','huangzhong'].filter(i=>S.heroes[i]).length,5],ok:()=>['guanyu','zhangfei','zhaoyun','machao','huangzhong'].every(i=>S.heroes[i])},
+  {id:'lvbu_chitu',n:'人中吕布马中赤兔',d:'招募吕布并收服赤兔马',prog:()=>[(S.heroes.lvbu?1:0)+(S.mounts&&S.mounts.chitu?1:0),2],ok:()=>!!(S.heroes.lvbu&&S.mounts&&S.mounts.chitu)},
+  {id:'all_hero',n:'群雄聚义',d:'招募全部 18 位武将',prog:()=>[HEROES.filter(h=>S.heroes[h.id]).length,HEROES.length],ok:()=>HEROES.every(h=>S.heroes[h.id])},
+  {id:'all_adv',n:'智囊天团',d:'招募全部 6 位军师',prog:()=>[ADV.filter(a=>S.adv[a.id]).length,ADV.length],ok:()=>ADV.every(a=>S.adv[a.id])},
+  {id:'awake5',n:'猛将觉醒',d:'觉醒任意 5 位武将',prog:()=>[Math.min(5,Object.keys(S.awake).filter(i=>S.awake[i]).length),5],ok:()=>Object.keys(S.awake).filter(i=>S.awake[i]).length>=5},
+  {id:'awake_all',n:'无双全觉醒',d:'完成全部 18 场单挑觉醒',prog:()=>[HEROES.filter(h=>S.awake[h.id]).length,HEROES.length],ok:()=>HEROES.every(h=>S.awake[h.id])},
+  {id:'wpn10',n:'神兵收藏家',d:'收集 10 件以上神兵',prog:()=>[Math.min(10,WEAPONS.filter(w=>S.weapons[w.id]>0).length),10],ok:()=>WEAPONS.filter(w=>S.weapons[w.id]>0).length>=10},
+  {id:'wpn_all',n:'满库神兵',d:'集齐全部 19 件神兵',prog:()=>[WEAPONS.filter(w=>S.weapons[w.id]>0).length,WEAPONS.length],ok:()=>WEAPONS.every(w=>S.weapons[w.id]>0)},
+  {id:'legend1',n:'传说锻造师',d:'将任意 1 件神兵淬火至「传说」',prog:()=>[Math.min(1,Object.keys(S.wTier||{}).filter(i=>S.wTier[i]>=4).length),1],ok:()=>Object.keys(S.wTier||{}).some(i=>S.wTier[i]>=4)},
+  {id:'mount_all',n:'名马伯乐',d:'收服全部 8 匹三国名马',prog:()=>[MOUNTS.filter(m=>S.mounts&&S.mounts[m.id]>0).length,MOUNTS.length],ok:()=>MOUNTS.every(m=>S.mounts&&S.mounts[m.id]>0)},
+  {id:'hq6',n:'雄伟王城',d:'主公府升级至 Lv.6',prog:()=>[Math.min(6,bl('hq')),6],ok:()=>bl('hq')>=6},
+  {id:'team5',n:'五虎齐阵',d:'同时可出战人数达到 5 人',prog:()=>[Math.min(5,maxTeam()),5],ok:()=>maxTeam()>=5},
+  {id:'counter3',n:'破招大师',d:'单挑触发 3 次「完美破招」',prog:()=>[Math.min(3,(S.stat&&S.stat.perfCounter)||0),3],ok:()=>((S.stat&&S.stat.perfCounter)||0)>=3},
+  {id:'quiz3',n:'三国小博士',d:'在「三国小考官」奇遇中答对 3 题',prog:()=>[Math.min(3,(S.stat&&S.stat.quizOk)||0),3],ok:()=>((S.stat&&S.stat.quizOk)||0)>=3}
+];
+function achClaimedCount(){return S&&S.ach?ACH.filter(a=>S.ach[a.id]).length:0}
+function achClaimableCount(){return S&&S.ach?ACH.filter(a=>a.ok()&&!S.ach[a.id]).length:0}
+function achAtkBonus(){return achClaimedCount()*0.04}
+function claimAch(id){
+  const a=ACH.find(x=>x.id===id);if(!a||S.ach[id]||!a.ok())return;
+  S.ach[id]=true;sfx('awake');save();
+  toast('🏆 领取功勋【'+a.n+'】！全军攻击 +4%');
+  openHelp(1);refresh();
+}
+function claimAllAch(){
+  let n=0;
+  ACH.forEach(a=>{if(!S.ach[a.id]&&a.ok()){S.ach[a.id]=true;n++}});
+  if(!n)return;
+  sfx('awake');save();
+  toast('🏆 一键领取 '+n+' 枚功勋！全军攻击 +'+(n*4)+'%');
+  openHelp(1);refresh();
+}
+
+// ===== 一键配装 =====
+function weaponScore(wid,hid){
+  const w=W(wid),lv=S.weapons[wid]||0;
+  if(!w||!lv)return 0;
+  return (1+0.5*lv*(w.fit===hid?2:1))*W_TIER_MUL[wTier(wid)]+wTier(wid)*0.01+lv*0.0001;
+}
+function mountScore(mid,hid){
+  const st=mountStats(mid,hid);
+  return (1+st.atk)*(1+st.spd)*(1+st.crit*st.cdmg*0.5+st.boss*0.2)+(st.fit?0.5:0)+((S.mounts&&S.mounts[mid])||0)*0.001;
+}
+function autoEquip(){
+  const ownW=WEAPONS.filter(w=>S.weapons[w.id]>0);
+  const ownM=MOUNTS.filter(m=>S.mounts&&S.mounts[m.id]>0);
+  if(!ownW.length&&!ownM.length){toast('还没有神兵或名马，先闯关获取吧！');return}
+  const oldEq=JSON.stringify(S.equip),oldM=JSON.stringify(S.mountEq);
+  const teamRanked=S.team.filter(id=>H(id)).slice().sort((a,b)=>{
+    const pa=H(a).a*Math.pow(1.09,(S.heroes[a]||1)-1)*(S.awake[a]?3:1);
+    const pb=H(b).a*Math.pow(1.09,(S.heroes[b]||1)-1)*(S.awake[b]?3:1);
+    return pb-pa;
+  });
+  // 神兵：两轮分配（先专属后高战力）
+  const usedW=new Set();
+  teamRanked.forEach(hid=>{delete S.equip[hid]});
+  teamRanked.forEach(hid=>{
+    const cands=ownW.filter(w=>!usedW.has(w.id)&&w.fit===hid).sort((a,b)=>weaponScore(b.id,hid)-weaponScore(a.id,hid));
+    if(cands[0]){
+      const wid=cands[0].id;
+      for(const k in S.equip)if(S.equip[k]===wid)delete S.equip[k];
+      S.equip[hid]=wid;usedW.add(wid);
+    }
+  });
+  teamRanked.forEach(hid=>{
+    if(S.equip[hid])return;
+    const cands=ownW.filter(w=>!usedW.has(w.id)).sort((a,b)=>weaponScore(b.id,hid)-weaponScore(a.id,hid));
+    if(cands[0]){
+      const wid=cands[0].id;
+      for(const k in S.equip)if(S.equip[k]===wid)delete S.equip[k];
+      S.equip[hid]=wid;usedW.add(wid);
+    }
+  });
+  // 名马：两轮分配（先共鸣后高评分）
+  const usedM=new Set();
+  teamRanked.forEach(hid=>{delete S.mountEq[hid]});
+  teamRanked.forEach(hid=>{
+    const cands=ownM.filter(m=>!usedM.has(m.id)&&isMountFit(m,hid)).sort((a,b)=>mountScore(b.id,hid)-mountScore(a.id,hid));
+    if(cands[0]){
+      const mid=cands[0].id;
+      for(const k in S.mountEq)if(S.mountEq[k]===mid)delete S.mountEq[k];
+      S.mountEq[hid]=mid;usedM.add(mid);
+    }
+  });
+  teamRanked.forEach(hid=>{
+    if(S.mountEq[hid])return;
+    const cands=ownM.filter(m=>!usedM.has(m.id)).sort((a,b)=>mountScore(b.id,hid)-mountScore(a.id,hid));
+    if(cands[0]){
+      const mid=cands[0].id;
+      for(const k in S.mountEq)if(S.mountEq[k]===mid)delete S.mountEq[k];
+      S.mountEq[hid]=mid;usedM.add(mid);
+    }
+  });
+  sfx('pick');render();
+  const changed=oldEq!==JSON.stringify(S.equip)||oldM!==JSON.stringify(S.mountEq);
+  toast(changed?'⚡ 已为上阵武将一键配齐神兵与名马！':'✅ 当前上阵阵容已是最佳配装！');
+}
+
 let lastBond='';
 function updBond(){
   const a=activeBonds();
-  $('bondBar').textContent=!a.length?'':a.length>=3?'羁绊生效 '+a.length+' 条 · 最高 +'+Math.round(Math.max(...a.map(b=>b.pct))*100)+'%':'羁绊：'+a.map(b=>b.n+' +'+Math.round(b.pct*100)+'%').join(' · ');
+  $('bondBar').textContent=!a.length?'':a.length>=3?'羁绊生效 '+a.length+' 条 · 最高 +'+Math.round(Math.max(...a.map(b=>b.pct))*100)+'% ›':'羁绊：'+a.map(b=>b.n+' +'+Math.round(b.pct*100)+'%').join(' · ')+' ›';
   const k=a.map(b=>b.id).join();
   if(k!==lastBond&&k){toast('🔗 羁绊生效：'+a.map(b=>b.n).join('、'));sfx('bond')}
   lastBond=k;
 }
 function fl(txt,x,y,col,cls){
-  const _fs=$('scene').querySelectorAll('.fl');if(_fs.length>=8){if(!cls)return;_fs[0].remove()}
+  const _fs=$('scene').querySelectorAll('.fl');if(_fs.length>=8){if(!cls||cls==='norm')return;_fs[0].remove()}
   const f=document.createElement('div');f.className='fl '+(cls||'');f.textContent=txt;
   f.style.left=x+'px';f.style.top=y+'px';f.style.color=col||'#fff';
   $('scene').appendChild(f);setTimeout(()=>f.remove(),880);
@@ -949,7 +1131,7 @@ function enemyPos(){
 }
 function damage(d,crit,col,label){
   E.hp-=d;const p=enemyPos();
-  fl((label?label+' ':'')+(crit&&!label?'暴击 ':'')+fmt(d),p[0],p[1],col||(crit?'#ffe066':'#fff'),label?'ult':'');
+  fl((label?label+' ':'')+(crit&&!label?'暴击 ':'')+fmt(d),p[0],p[1],col||(crit?'#ffe066':'#fff'),label?'ult':(crit?'crit':'norm'));
   const e=$('enemy');e.classList.add('hurt');setTimeout(()=>e.classList.remove('hurt'),85);
   if(crit||label)shakeScene();
   if(E.hp<=0)kill();
@@ -987,9 +1169,9 @@ function showWeapon(w){
   modal(`<h3>🎁 获得神兵！</h3><div style="display:flex;justify-content:center;margin:8px 0"><div class="wbox tier-${wTier(w.id)}" style="width:92px;height:92px">${SG().weaponSVG(w.id)}</div></div><div style="text-align:center"><b style="font-size:19px;color:#ffe48a">${w.n}</b></div><p>${w.s}</p><p class="small">专属武将：<b>${f.n}</b>（威力×2）<br>Lv.5 淬火升阶可解锁：<b style="color:#85e8ae">${wPerkText(w.id,1)}</b></p><button class="btn" style="width:100%" onclick="closeM()">收入武库</button>`);
 }
 function tick(){
-  const dt=0.1;produce(dt);
-  const en=$('encNode');if(en)en.style.animationPlayState=duelOpen()?'paused':'running';
-  if(duelOpen())return;
+  const dt=0.1;S.play=(S.play||0)+dt;produce(dt);
+  const en=$('encNode');if(en)en.style.animationPlayState=battleLocked()?'paused':'running';
+  if(battleLocked())return;
   orderTick(dt);encTick(dt);autoDrum(dt);advTick(dt);
   const tm=$('timer');
   if(E.boss){
@@ -1015,7 +1197,7 @@ function tick(){
         damage(atk(id)*bossMul*(crit?heroCritMul(id):1),crit);
         const dbl=wPerkVal(S.equip[id],'double');
         if(dbl>0&&E.hp>0&&Math.random()<dbl){
-          setTimeout(()=>{if(E.hp>0&&!duelOpen()){spawnSlash('#9be7ff');damage(atk(id)*0.7*(E.boss?heroBossMul(id):1),false,'#9be7ff','⚡连击')}},130);
+          setTimeout(()=>{if(E.hp>0&&!battleLocked()){spawnSlash('#9be7ff');damage(atk(id)*0.7*(E.boss?heroBossMul(id):1),false,'#9be7ff','⚡连击')}},130);
         }
       }
     }
@@ -1116,7 +1298,7 @@ function duelPick(m){
     sfx('click');
   }else if(e===(m+2)%3){
     if(wasTele){
-      D.eh=Math.max(0,D.eh-2);D.lastFx='counter';sfx('counter');
+      D.eh=Math.max(0,D.eh-2);D.lastFx='counter';S.stat.perfCounter=(S.stat.perfCounter||0)+1;sfx('counter');
       txt+=`<span class="duel-counter-tag">⚡ 完美破招！重创 ${d.o} -2 ❤️</span>`;
     }else{
       D.eh=Math.max(0,D.eh-1);D.lastFx='win';sfx('crit');
@@ -1148,7 +1330,7 @@ function render(){
   const p=$('panel');let h='';
   if(tab==0){
     h+=buyBarHTML('武将批量升级');
-    h+=`<div style="text-align:right;margin:-2px 0 6px"><button class="btn sm ${heroSort?'':'off'}" style="padding:4px 10px" onclick="toggleHeroSort()">${heroSort?'✅ 上阵优先':'上阵优先'}</button></div>`;
+    h+=`<div class="hero-tools"><button class="btn alt2 sm" id="autoEqBtn" onclick="autoEquip()">⚡ 一键配装</button><button class="btn sm ${heroSort?'':'off'}" id="heroSortBtn" onclick="toggleHeroSort()">${heroSort?'✅ 上阵优先':'上阵优先'}</button></div>`;
     (heroSort?HEROES.slice().sort((a,b)=>(S.team.includes(b.id)-S.team.includes(a.id))||(!!S.heroes[b.id]-!!S.heroes[a.id])):HEROES).forEach(x=>{
       const lv=S.heroes[x.id],has=!!lv,inT=S.team.includes(x.id),wid=S.equip[x.id],mid=S.mountEq&&S.mountEq[x.id],bp=bondPct(x.id);
       const av=SG().avatarHTML(x.id,{size:'md',awake:!!S.awake[x.id],dim:!has,attrs:`onclick="story('${x.id}')"`});
@@ -1270,6 +1452,10 @@ function updateDots(){
   setDot('dot_5',canBld||canTech);
   setDot('dot_bld',canBld);
   setDot('dot_tech',canTech);
+
+  const achCnt=achClaimableCount();
+  setDot('dot_ach',achCnt>0,achCnt>0?achCnt:null);
+  setDot('dot_ach_sub',achCnt>0,achCnt>0?achCnt:null);
 }
 function refresh(){
   $('gold').textContent=fmt(S.gold);$('iron').textContent=fmt(S.iron);$('dps').textContent=fmt(displayDps());
@@ -1380,18 +1566,55 @@ function story(id){
 }
 
 // ===== 说明与存档备份/导入 =====
-function openHelp(){
+function openHelp(hTab){
+  hTab=hTab===1?1:0;
+  const tabs=`<div class="sub help-sub">
+    <button class="btn sm ${hTab===0?'':'off'}" onclick="openHelp(0)">📖 说明与存档</button>
+    <button class="btn sm ${hTab===1?'':'off'}" onclick="openHelp(1)">🏆 群雄功勋<span class="dot" id="dot_ach_sub"></span></button>
+  </div>`;
+  if(hTab===1){
+    const hCnt=HEROES.filter(h=>S.heroes[h.id]).length;
+    const aCnt=ADV.filter(a=>S.adv[a.id]).length;
+    const awCnt=HEROES.filter(h=>S.awake[h.id]).length;
+    const wCnt=WEAPONS.filter(w=>S.weapons[w.id]>0).length;
+    const legCnt=Object.keys(S.wTier||{}).filter(i=>S.wTier[i]>=4).length;
+    const mCnt=MOUNTS.filter(m=>S.mounts&&S.mounts[m.id]>0).length;
+    const chapDone=Math.min(AREAS.length,Math.floor((S.stage-1)/10));
+    const claimed=achClaimedCount(),claimable=achClaimableCount();
+    const mins=Math.floor((S.play||0)/60);
+    const _ao=a=>a.ok()&&!S.ach[a.id]?0:(S.ach[a.id]?2:1);
+    const cards=ACH.map((a,i)=>[a,i]).sort((x,y)=>(_ao(x[0])-_ao(y[0]))||(x[1]-y[1])).map(([a])=>{
+      const done=!!S.ach[a.id],can=!done&&a.ok(),[cur,tgt]=a.prog();
+      const act=done?'<span class="tag jade">已领取</span>':can?`<button class="btn sm" onclick="claimAch('${a.id}')">领取<br><span class="cost">+4%攻</span></button>`:'<span class="small">未达成</span>';
+      return `<div class="ach-card ${can?'claim':done?'done':'locked'}"><div class="ach-info"><b>${done?'🏅':can?'✨':'🔒'} ${a.n}</b><br><span class="small">${a.d}</span><div class="ach-prog">进度：${cur}/${tgt}</div></div>${act}</div>`;
+    }).join('');
+    modal(`<h3>群雄功勋</h3>${tabs}
+    <div class="ach-grid">
+      <div class="ach-cell">武将<b>${hCnt}/${HEROES.length}</b></div>
+      <div class="ach-cell">军师<b>${aCnt}/${ADV.length}</b></div>
+      <div class="ach-cell">觉醒<b>${awCnt}/${HEROES.length}</b></div>
+      <div class="ach-cell">神兵<b>${wCnt}/${WEAPONS.length}${legCnt?` · 传${legCnt}`:''}</b></div>
+      <div class="ach-cell">名马<b>${mCnt}/${MOUNTS.length}</b></div>
+      <div class="ach-cell">战役<b>${chapDone}/${AREAS.length}</b></div>
+    </div>
+    <div class="ach-meta">当前第 <b>${S.stage}</b> 关 · 累计游玩 ${mins} 分钟 · 问答答对 ${(S.stat&&S.stat.quizOk)||0} 题</div>
+    <div class="ach-banner">已领 <b>${claimed}/${ACH.length}</b> 枚功勋 · 全体武将攻击 <b>+${claimed*4}%</b>${claimable?`<br><button class="btn sm" style="margin-top:6px;width:100%" onclick="claimAllAch()">🏆 一键领取全部（${claimable}）</button>`:''}</div>
+    ${cards}
+    <button class="btn off" style="width:100%;margin-top:4px" onclick="closeM()">关闭</button>`);
+    updateDots();
+    return;
+  }
   const code=JSON.stringify(S);
-  modal(`<h3>说明与存档</h3>
+  modal(`<h3>说明与存档</h3>${tabs}
   <div class="small" style="line-height:1.65">
-    ① 武将自动闯关赢金币与铁矿，每 10 关有首领。<br>
-    ② <b>武库</b>含神兵锻造与名马马厩：神兵 Lv.5/10/15/20 可<b>淬火升阶</b>解锁特性（最高传说金）；通关第 15 关起陆续收服<b>名马坐骑</b>，专属共鸣×1.5！<br>
-    ③ <b>单挑</b>获胜觉醒：攻击×3、称号与炫酷绝技；对手蓄力时看准提示反击可触发<b>完美破招（伤害×2）</b>！<br>
-    ④ <b>羁绊</b>与<b>军师</b>（计谋/阵法）可大幅提升战力。<br>
-    ⑤ <b>大本营</b>点击城池建筑即可建造/升级，研究科技。<br>
-    ⑥ 武将页右上角可切换「上阵优先」排序；点击空白处可关闭窗口。<br>
-    ⑦ 点击战场擂战鼓造成额外伤害，离线最多计 8 小时+。<br>
-    ⑧ <b>军令</b>（冲锋/火攻/鼓舞）关键时刻翻盘；看到飞过的<b>奇遇</b>快点领奖励！
+    ① 共 <b>200 关</b>历史战役（200 关后开启无尽轮换），每 10 关有首领。<br>
+    ② <b>武库</b>含神兵锻造与名马马厩：神兵 Lv.5/10/15/20 可<b>淬火升阶</b>解锁特性（最高传说金）；第 15 关起收服<b>名马坐骑</b>，专属共鸣×1.5！<br>
+    ③ <b>单挑</b>获胜觉醒：攻击×3、称号与绝技；对手蓄力时看准提示反击可触发<b>完美破招（伤害×2）</b>！<br>
+    ④ <b>羁绊</b>与<b>军师</b>（计谋/阵法）大幅提升战力；点战场羁绊条可直达羁绊页。<br>
+    ⑤ 武将页支持<b>⚡一键配装</b>与「上阵优先」排序；点击空白处可关闭窗口。<br>
+    ⑥ <b>大本营</b>点击城池建筑即可建造/升级与研究科技。<br>
+    ⑦ <b>军令</b>关键时刻翻盘；飞过的<b>奇遇</b>包含<b>三国小考官</b>（答对拿大礼、答错也有安慰奖）；集齐<b>群雄功勋</b>永久加全军攻击！<br>
+    ⑧ 点击战场擂战鼓造成额外伤害，离线最多计 8 小时+。
   </div>
   <hr style="border:none;border-top:1px solid #6b4a2f;margin:10px 0">
   <b style="font-size:13px;color:#ffe48a">存档导出 / 导入（换手机不怕丢）</b>
@@ -1404,6 +1627,7 @@ function openHelp(){
     <button class="btn red sm" style="flex:1" onclick="resetAll()">清空重玩</button>
     <button class="btn off sm" style="flex:1" onclick="closeM()">关闭</button>
   </div>`);
+  updateDots();
 }
 let savePaused=false;
 function copySave(){
@@ -1438,7 +1662,7 @@ function importSave(){
 }
 
 function modal(h){$('mbox').innerHTML=h;$('modal').style.display='flex'}
-function closeM(){D=null;$('modal').style.display='none';render()}
+function closeM(){D=null;Q=null;$('modal').style.display='none';render()}
 function toast(t){const e=$('toast');e.textContent=t;e.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display='none',2200)}
 function resetAll(){
   if(!confirm('确定清空全部进度重新开始吗？'))return;
@@ -1460,7 +1684,7 @@ function initChrome(){
   $('ri_gold').innerHTML=SG().resIcon('gold');
   $('ri_iron').innerHTML=SG().resIcon('iron');
   $('ri_dps').innerHTML=SG().resIcon('dps');
-  $('helpBtn').innerHTML=SG().resIcon('book');
+  $('helpBtn').innerHTML=SG().resIcon('book')+'<span class="dot" id="dot_ach"></span>';
   const labels=['武将','武库','单挑','羁绊','军师','大本营'];
   labels.forEach((lbl,i)=>{
     const el=$('t'+i);
@@ -1471,14 +1695,15 @@ function initChrome(){
 }
 
 $('scene').addEventListener('click',e=>{
-  if(e.target.id=='bossBtn'||D||(e.target.closest&&e.target.closest('.enc-node')))return;
+  if(e.target.id=='bossBtn'||e.target.id=='bondBar'||battleLocked()||(e.target.closest&&e.target.closest('.enc-node')))return;
   const r=$('scene').getBoundingClientRect();
   drumHit(false,e.clientX-r.left,e.clientY-r.top);
 });
 $('bossBtn').onclick=()=>{S.hold=false;S.stage++;S.kills=0;spawn();render()};
 $('musBtn').onclick=()=>{musicOn=!musicOn;localStorage.setItem('sg_mus',musicOn?'1':'0');if(musicOn)startBgm();else stopBgm();updAudioBtn()};
 $('sfxBtn').onclick=()=>{sfxOn=!sfxOn;localStorage.setItem('sg_sfx',sfxOn?'1':'0');updAudioBtn()};
-$('helpBtn').onclick=openHelp;
+$('bondBar').onclick=e=>{e.stopPropagation();if(!activeBonds().length)return;tab=3;render();sfx('click')};
+$('helpBtn').onclick=()=>openHelp(achClaimableCount()>0?1:0);
 document.addEventListener('pointerdown',e=>{startAudio();if(e.target.closest&&e.target.closest('.btn,#tabs div,.ic,.bnode'))sfx('click')});
 
 initChrome();
@@ -1496,4 +1721,4 @@ setInterval(tick,100);
 setInterval(save,5000);
 setInterval(()=>{if(D||$('modal').style.display==='flex')return;modal('<h3>😊 休息一下吧</h3><p>已经玩了 30 分钟啦！起来活动活动，看看远处，喝口水。军队会替你继续出征的！</p><button class="btn" style="width:100%" onclick="closeM()">好的</button>')},30*60*1000);
 document.addEventListener('visibilitychange',()=>{if(document.hidden){save();if(AC)AC.suspend()}else if(AC&&(musicOn||sfxOn)){AC.resume();if(bgmTimer)nextT=AC.currentTime+.1}});
-$('modal').addEventListener('click',e=>{if(e.target!==$('modal')||D)return;if($('mbox').textContent.indexOf('离线战报')>=0)return;closeM()});
+$('modal').addEventListener('click',e=>{if(e.target!==$('modal')||D||(Q&&!Q.answered))return;if($('mbox').textContent.indexOf('离线战报')>=0)return;closeM()});
