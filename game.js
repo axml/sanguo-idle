@@ -329,7 +329,7 @@ function atk(id){
   const ms=heroMountStats(id);
   if(ms.atk)a*=1+ms.atk;
   if(S.awake[id])a*=3;
-  a*=1+achAtkBonus();
+  a*=1+achAtkBonus()+(typeof lgBonus==='function'?lgBonus():0);
   a*=1+bondPct(id);
   a*=1+0.15*tl('forge');
   a*=1+advFm('atk');
@@ -1454,7 +1454,9 @@ function updateDots(){
   setDot('dot_tech',canTech);
 
   const achCnt=achClaimableCount();
-  setDot('dot_ach',achCnt>0,achCnt>0?achCnt:null);
+  const lgCnt=typeof lgClaimable==='function'?lgClaimable():0;
+  setDot('dot_ach',achCnt+lgCnt>0,achCnt+lgCnt>0?achCnt+lgCnt:null);
+  setDot('dot_lg_sub',lgCnt>0,lgCnt>0?lgCnt:null);
   setDot('dot_ach_sub',achCnt>0,achCnt>0?achCnt:null);
 }
 function refresh(){
@@ -1567,11 +1569,13 @@ function story(id){
 
 // ===== 说明与存档备份/导入 =====
 function openHelp(hTab){
-  hTab=hTab===1?1:0;
+  hTab=hTab===1?1:hTab===2?2:0;
   const tabs=`<div class="sub help-sub">
     <button class="btn sm ${hTab===0?'':'off'}" onclick="openHelp(0)">📖 说明与存档</button>
     <button class="btn sm ${hTab===1?'':'off'}" onclick="openHelp(1)">🏆 群雄功勋<span class="dot" id="dot_ach_sub"></span></button>
+    <button class="btn sm ${hTab===2?'':'off'}" onclick="openHelp(2)">🏯 军团<span class="dot" id="dot_lg_sub"></span></button>
   </div>`;
+  if(hTab===2){lgRender(tabs);return}
   if(hTab===1){
     const hCnt=HEROES.filter(h=>S.heroes[h.id]).length;
     const aCnt=ADV.filter(a=>S.adv[a.id]).length;
@@ -1614,6 +1618,7 @@ function openHelp(hTab){
     ⑤ 武将页支持<b>⚡一键配装</b>与「上阵优先」排序；点击空白处可关闭窗口。<br>
     ⑥ <b>大本营</b>点击城池建筑即可建造/升级与研究科技。<br>
     ⑦ <b>军令</b>关键时刻翻盘；飞过的<b>奇遇</b>包含<b>三国小考官</b>（答对拿大礼、答错也有安慰奖）；集齐<b>群雄功勋</b>永久加全军攻击！<br>
+    ⑨ 打开 <b>🏯 军团</b> 页，和同学互发名片码，看彼此进度、比拼、互相助威！<br\u003e
     ⑧ 点击战场擂战鼓造成额外伤害，离线最多计 8 小时+。
   </div>
   <hr style="border:none;border-top:1px solid #6b4a2f;margin:10px 0">
@@ -1703,7 +1708,7 @@ $('bossBtn').onclick=()=>{S.hold=false;S.stage++;S.kills=0;spawn();render()};
 $('musBtn').onclick=()=>{musicOn=!musicOn;localStorage.setItem('sg_mus',musicOn?'1':'0');if(musicOn)startBgm();else stopBgm();updAudioBtn()};
 $('sfxBtn').onclick=()=>{sfxOn=!sfxOn;localStorage.setItem('sg_sfx',sfxOn?'1':'0');updAudioBtn()};
 $('bondBar').onclick=e=>{e.stopPropagation();if(!activeBonds().length)return;tab=3;render();sfx('click')};
-$('helpBtn').onclick=()=>openHelp(achClaimableCount()>0?1:0);
+$('helpBtn').onclick=()=>openHelp(achClaimableCount()>0?1:(typeof lgClaimable==='function'&&lgClaimable()>0?2:0));
 document.addEventListener('pointerdown',e=>{startAudio();if(e.target.closest&&e.target.closest('.btn,#tabs div,.ic,.bnode'))sfx('click')});
 
 initChrome();
